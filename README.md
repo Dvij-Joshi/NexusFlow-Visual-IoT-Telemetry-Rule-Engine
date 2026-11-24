@@ -17,6 +17,7 @@ The goal is to make industrial IoT monitoring more flexible, accessible, and sca
 - [Problem Statement](#problem-statement)
 - [Proposed Solution](#proposed-solution)
 - [Key Features](#key-features)
+- [Documentation Library](#documentation-library)
 - [How It Works](#how-it-works)
 - [System Architecture](#system-architecture)
 - [Technology Stack](#technology-stack)
@@ -173,6 +174,23 @@ Supports automated actions when defined conditions are satisfied.
 - External API triggers.
 - Mock SMS notification integration.
 - Configurable alert conditions.
+
+---
+
+## Documentation Library
+
+NexusFlow includes engineering specifications, operator runbooks, and developer guides:
+
+| Document | Scope & Purpose |
+|---|---|
+| [WORKFLOW_BUILDER_SPEC.md](docs/WORKFLOW_BUILDER_SPEC.md) | Visual Workflow Builder architecture, node types, handle contracts, serialization schema, and graph validation. |
+| [RULE_ENGINE_OPERATORS.md](docs/RULE_ENGINE_OPERATORS.md) | RxJS stream processing operators: Moving Average, Exponential Moving Average, Threshold checks, Hysteresis, and Rate-of-Change. |
+| [TELEMETRY_PIPELINE_GUIDE.md](docs/TELEMETRY_PIPELINE_GUIDE.md) | Ingestion architecture, dual-path hot/warm processing, buffer-time batching, and MongoDB Time-Series optimization. |
+| [NODE_DEVELOPMENT_KIT.md](docs/NODE_DEVELOPMENT_KIT.md) | Custom Node Development Kit (NDK) manual for authoring new React Flow nodes, handles, tokens, and inspector schemas. |
+| [INCIDENT_RESPONSE_RUNBOOK.md](docs/INCIDENT_RESPONSE_RUNBOOK.md) | Operational triage runbook: alert severity classification, operator resolution protocols (`resolveNote`), and troubleshooting guides. |
+| [api-contract.md](docs/api-contract.md) | REST API endpoints, query parameters, request/response contracts for telemetry, devices, alerts, and workflows. |
+| [database-schema.md](docs/database-schema.md) | Mongoose schema definitions, field validations, indexes, and document relationship mapping. |
+| [database-setup.md](docs/database-setup.md) | Local and MongoDB Atlas cluster configuration, environment variables, and seeding guides. |
 
 ---
 
