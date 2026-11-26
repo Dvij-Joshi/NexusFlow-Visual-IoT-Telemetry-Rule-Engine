@@ -50,6 +50,7 @@ export default function LiveTelemetryChart({ telemetryData = [], selectedDeviceI
           <label className="flex items-center gap-1.5 cursor-pointer text-cyan-400">
             <input
               type="checkbox"
+              aria-label="Toggle temperature series"
               checked={showTemp}
               onChange={(e) => setShowTemp(e.target.checked)}
               className="rounded bg-slate-800 border-slate-700 text-cyan-500 focus:ring-0"
@@ -60,6 +61,7 @@ export default function LiveTelemetryChart({ telemetryData = [], selectedDeviceI
           <label className="flex items-center gap-1.5 cursor-pointer text-indigo-400">
             <input
               type="checkbox"
+              aria-label="Toggle pressure series"
               checked={showPressure}
               onChange={(e) => setShowPressure(e.target.checked)}
               className="rounded bg-slate-800 border-slate-700 text-indigo-500 focus:ring-0"
@@ -70,6 +72,7 @@ export default function LiveTelemetryChart({ telemetryData = [], selectedDeviceI
           <label className="flex items-center gap-1.5 cursor-pointer text-emerald-400">
             <input
               type="checkbox"
+              aria-label="Toggle vibration series"
               checked={showVibration}
               onChange={(e) => setShowVibration(e.target.checked)}
               className="rounded bg-slate-800 border-slate-700 text-emerald-500 focus:ring-0"
