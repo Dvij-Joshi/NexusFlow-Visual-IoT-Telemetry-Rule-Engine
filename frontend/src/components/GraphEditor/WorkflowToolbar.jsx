@@ -34,7 +34,7 @@ export default function WorkflowToolbar({
   const isValid = validation?.isValid ?? true;
 
   return (
-    <div className="h-14 flex-shrink-0 border-b border-slate-800/90 bg-slate-900/95 backdrop-blur-md px-4 flex items-center justify-between z-20 text-slate-200">
+    <div className="studio-toolbar h-14 flex-shrink-0 border-b border-slate-800/90 bg-slate-900/95 backdrop-blur-md px-4 flex items-center justify-between z-20 text-slate-200">
       {/* Left: Workflow Name & Graph Stats */}
       <div className="flex items-center gap-3">
         <div className="relative flex items-center">
@@ -43,7 +43,7 @@ export default function WorkflowToolbar({
             value={name}
             onChange={(e) => onNameChange(e.target.value)}
             className="bg-slate-950/90 border border-slate-800 text-white font-semibold px-3 py-1.5 rounded-lg text-xs focus:outline-none focus:border-cyan-500 w-48 sm:w-60 transition tracking-tight"
-            placeholder="Workflow Name"
+            aria-label="Workflow name" placeholder="Workflow Name"
           />
         </div>
 

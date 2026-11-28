@@ -3,7 +3,7 @@ import { Activity, GitFork, Radio, CheckCircle, Database } from 'lucide-react';
 import FlowCanvas from './components/GraphEditor/FlowCanvas';
 import LiveTelemetryChart from './components/Dashboard/LiveTelemetryChart';
 import AlertsFeed from './components/Dashboard/AlertsFeed';
-import SimulatorPanel from './components/Dashboard/SimulatorPanel';
+
 import DeviceBar from './components/Dashboard/DeviceBar';
 import { socket, subscribeToDevice, unsubscribeFromDevice } from './services/socket';
 import { getRecentTelemetry, getHealth } from './services/api';
@@ -94,12 +94,11 @@ export default function App() {
   }, [selectedDeviceId]);
 
   // Tab switching with auto-deploy of dirty circuits
-  const handleTabSwitch = (targetTab) => {
+  const handleTabSwitch = async (targetTab) => {
     if (targetTab === 'dashboard' && activeTab === 'editor') {
       // If user is moving to dashboard and has unsaved changes, auto-save to MongoDB & deploy!
       if (flowCanvasHandlersRef.current?.isDirty) {
-        flowCanvasHandlersRef.current.handleSave(true);
-        notify('success', 'Circuit auto-saved & deployed to live rule engine!');
+        await flowCanvasHandlersRef.current.handleSave(false);
       }
     } else if (targetTab === 'editor') {
       // Recalibrate React Flow bounds when returning to building page
@@ -138,7 +137,7 @@ export default function App() {
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
-            <GitFork className="w-3.5 h-3.5" /> Visual Rule Builder
+            <GitFork className="w-3.5 h-3.5" /> Factory floor
           </button>
           <button
             onClick={() => handleTabSwitch('dashboard')}
@@ -148,7 +147,7 @@ export default function App() {
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
-            <Activity className="w-3.5 h-3.5" /> Live Monitoring & Simulator
+            <Activity className="w-3.5 h-3.5" /> Test & monitor
             {alerts.length > 0 && (
               <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
             )}
@@ -201,48 +200,17 @@ export default function App() {
 
       {/* Main Content Body: Both tabs remain mounted to preserve visual circuits and state */}
       <main className="flex-1 min-h-0 flex flex-col overflow-hidden relative">
-        <div
-          className={`flex-1 min-h-0 flex flex-col h-full w-full ${
-            activeTab === 'editor' ? 'flex' : 'hidden'
-          }`}
-        >
-          <FlowCanvas
-            onNotify={notify}
-            onActiveWorkflowsUpdated={checkHealth}
-            onRegisterSaveHandler={(handlers) => {
-              flowCanvasHandlersRef.current = handlers;
-            }}
-          />
-        </div>
-
-        <div
-          className={`flex-1 p-6 overflow-y-auto space-y-6 max-w-7xl mx-auto w-full ${
-            activeTab === 'dashboard' ? 'block' : 'hidden'
-          }`}
-        >
-          {/* Device Management & Selector Bar */}
-          <DeviceBar
-            selectedDeviceId={selectedDeviceId}
-            onSelectDevice={setSelectedDeviceId}
-            onNotify={notify}
-          />
-
-          {/* Mock IoT Telemetry Simulator */}
-          <SimulatorPanel selectedDeviceId={selectedDeviceId} onNotify={notify} />
-
-          {/* Live Chart & Alerts Feed */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2">
-              <LiveTelemetryChart
-                telemetryData={telemetryStream}
-                selectedDeviceId={selectedDeviceId}
-              />
-            </div>
-            <div className="lg:col-span-1">
-              <AlertsFeed alerts={alerts} />
-            </div>
-          </div>
-        </div>
+        <FlowCanvas
+          monitor={activeTab === 'dashboard'}
+          onNotify={notify} onActiveWorkflowsUpdated={checkHealth}
+          onRegisterSaveHandler={handlers => { flowCanvasHandlersRef.current = handlers; }}
+        />
+        {activeTab === 'dashboard' && <details className="bay-network">
+          <summary>Connected devices &amp; live feed</summary>
+          <div><DeviceBar selectedDeviceId={selectedDeviceId} onSelectDevice={setSelectedDeviceId} onNotify={notify}/>
+          <LiveTelemetryChart telemetryData={telemetryStream} selectedDeviceId={selectedDeviceId}/>
+          <AlertsFeed alerts={alerts}/></div>
+        </details>}
       </main>
     </div>
   );

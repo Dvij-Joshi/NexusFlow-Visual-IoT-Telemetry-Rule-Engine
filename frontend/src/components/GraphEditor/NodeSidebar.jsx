@@ -1,3 +1,4 @@
+import { MachineArt, equipment } from './FactoryEquipment';
 import React, { useState, useMemo } from 'react';
 import {
   Cpu,
@@ -56,7 +57,7 @@ const NODE_DEFINITIONS = [
 ];
 
 export default function NodeSidebar({ onAddNode }) {
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
 
   const filteredNodes = useMemo(() => {
@@ -87,9 +88,9 @@ export default function NodeSidebar({ onAddNode }) {
             </div>
             <div>
               <span className="text-xs font-bold uppercase tracking-wider text-white">
-                Node Library
+                Equipment rack
               </span>
-              <p className="text-[10px] text-slate-400">Drag & drop pipeline blocks</p>
+              <p className="text-[10px] text-slate-400">Place machines on the floor</p>
             </div>
           </div>
         )}
@@ -111,7 +112,7 @@ export default function NodeSidebar({ onAddNode }) {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Filter blocks..."
+              aria-label="Filter node library" placeholder="Find equipment…"
               className="w-full bg-slate-950/80 border border-slate-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-600 focus:outline-none focus:border-cyan-500 transition"
             />
           </div>
@@ -127,11 +128,12 @@ export default function NodeSidebar({ onAddNode }) {
             return (
               <button
                 key={node.type}
+                draggable onDragStart={(e) => onDragStart(e, node.type)}
                 onClick={() => onAddNode(node.type)}
                 className={`w-full p-2.5 flex items-center justify-center rounded-xl border border-slate-800 bg-slate-950/60 hover:bg-slate-800 transition ${node.color}`}
-                title={`Add ${node.title}`}
+                title={`Add ${equipment[node.type][0]}`}
               >
-                <Icon className="w-4 h-4" />
+                <MachineArt type={node.type} />
               </button>
             );
           }
@@ -148,13 +150,13 @@ export default function NodeSidebar({ onAddNode }) {
               </div>
 
               <div className={`p-2 rounded-lg bg-slate-950 border border-slate-800/80 ${node.color}`}>
-                <Icon className="w-4 h-4" />
+                <MachineArt type={node.type} />
               </div>
 
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between gap-1">
                   <h4 className="text-xs font-semibold text-slate-100 group-hover:text-white truncate">
-                    {node.title}
+                    {equipment[node.type][0]}
                   </h4>
                   <span className="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded-full bg-slate-950 text-slate-400 border border-slate-800 font-semibold">
                     {node.badge}
@@ -169,7 +171,7 @@ export default function NodeSidebar({ onAddNode }) {
                   onAddNode(node.type);
                 }}
                 className="opacity-70 group-hover:opacity-100 p-1.5 hover:bg-slate-800 text-slate-300 hover:text-white rounded-lg transition"
-                title={`Add ${node.title}`}
+                title={`Add ${equipment[node.type][0]}`}
               >
                 <Plus className="w-3.5 h-3.5" />
               </button>

@@ -9,7 +9,8 @@ const SensorNode = ({ data, selected, isConnectable }) => {
 
   return (
     <div
-      className={`w-72 rounded-xl bg-slate-900/95 backdrop-blur-md border border-t-2 text-slate-100 shadow-xl transition-all ${
+      style={{ width: data?.displayWidth || 288 }}
+      className={`rounded-xl bg-slate-900/95 backdrop-blur-md border border-t-2 text-slate-100 shadow-xl transition-all ${
         selected
           ? 'border-cyan-400 border-t-cyan-400 ring-2 ring-cyan-500/40 shadow-cyan-950/80'
           : 'border-slate-800/90 border-t-cyan-500 hover:border-slate-700'
@@ -60,6 +61,7 @@ const SensorNode = ({ data, selected, isConnectable }) => {
       </div>
 
       {/* Output Handle Only (Ingress Source) */}
+      {data.testReading && <output className="model-reading">{data.testReading}</output>}
       <Handle
         type="source"
         position={Position.Bottom}

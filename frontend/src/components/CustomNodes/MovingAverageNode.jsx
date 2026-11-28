@@ -8,13 +8,15 @@ const MovingAverageNode = ({ data, selected, isConnectable }) => {
 
   return (
     <div
-      className={`w-72 rounded-xl bg-slate-900/95 backdrop-blur-md border border-t-2 text-slate-100 shadow-xl transition-all ${
+      style={{ width: data?.displayWidth || 288 }}
+      className={`rounded-xl bg-slate-900/95 backdrop-blur-md border border-t-2 text-slate-100 shadow-xl transition-all ${
         selected
           ? 'border-indigo-400 border-t-indigo-400 ring-2 ring-indigo-500/40 shadow-indigo-950/80'
           : 'border-slate-800/90 border-t-indigo-500 hover:border-slate-700'
       }`}
     >
       {/* Input Handle */}
+      {data.testReading && <output className="model-reading">{data.testReading}</output>}
       <Handle
         type="target"
         position={Position.Top}

@@ -24,13 +24,15 @@ const AlertNode = ({ data, selected, isConnectable }) => {
 
   return (
     <div
-      className={`w-72 rounded-xl bg-slate-900/95 backdrop-blur-md border border-t-2 text-slate-100 shadow-xl transition-all ${
+      style={{ width: data?.displayWidth || 288 }}
+      className={`rounded-xl bg-slate-900/95 backdrop-blur-md border border-t-2 text-slate-100 shadow-xl transition-all ${
         selected
           ? 'border-rose-400 border-t-rose-400 ring-2 ring-rose-500/40 shadow-rose-950/80'
           : 'border-slate-800/90 border-t-rose-500 hover:border-slate-700'
       }`}
     >
       {/* Input Handle */}
+      {data.testReading && <output className="model-reading">{data.testReading}</output>}
       <Handle
         type="target"
         position={Position.Top}
