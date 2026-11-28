@@ -37,9 +37,12 @@ initSocketServer(server, CLIENT_URL);
 
 // Base Health Check
 app.get('/api/health', (req, res) => {
+  const mongoose = require('mongoose');
+  const isDbReady = mongoose.connection.readyState === 1;
   res.status(200).json({
     status: 'online',
     service: 'NexusFlow Engine',
+    database: isDbReady ? 'Connected' : 'Disconnected',
     timestamp: new Date().toISOString(),
     activeWorkflows: streamCompiler.activePipelines.size,
   });
@@ -57,15 +60,21 @@ app.use(errorHandler);
 // Bootstrapping
 const startServer = async () => {
   try {
-    // 1. Connect Database
-    await connectDB();
+    // 1. Connect Database (with automatic local fallback)
+    const dbConn = await connectDB();
 
-    // 2. Load active workflows and compile RxJS streams
-    const activeWorkflows = await Workflow.find({ isActive: true });
-    console.log(`[Bootstrap] Compiling ${activeWorkflows.length} active workflow(s)...`);
-    for (const wf of activeWorkflows) {
-      if (wf.nodes && wf.nodes.length > 0) {
-        streamCompiler.compileWorkflow(wf);
+    // 2. Load active workflows and compile RxJS streams if connected
+    if (dbConn) {
+      try {
+        const activeWorkflows = await Workflow.find({ isActive: true });
+        console.log(`[Bootstrap] Compiling ${activeWorkflows.length} active workflow(s)...`);
+        for (const wf of activeWorkflows) {
+          if (wf.nodes && wf.nodes.length > 0) {
+            streamCompiler.compileWorkflow(wf);
+          }
+        }
+      } catch (err) {
+        console.warn(`[Bootstrap] Could not load workflows: ${err.message}`);
       }
     }
 

@@ -124,13 +124,8 @@ const sampleAlerts = [
 
 async function seed() {
   try {
-    const mongoURI = process.env.MONGODB_URI;
-    if (!mongoURI) {
-      console.error('MONGODB_URI is not set. Create a .env file from .env.example');
-      process.exit(1);
-    }
-
-    await mongoose.connect(mongoURI);
+    const connectDB = require('../config/database');
+    await connectDB();
     console.log('[Seed] Connected to MongoDB');
 
     // Seed devices (upsert to avoid duplicates)

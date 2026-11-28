@@ -8,30 +8,51 @@ const connectDB = async () => {
     return;
   }
 
-  try {
-    const mongoURI = process.env.MONGODB_URI;
-    if (!mongoURI) {
-      throw new Error('MONGODB_URI is not defined in environment variables');
+  const primaryURI = process.env.MONGODB_URI;
+  const fallbackURI = process.env.MONGODB_LOCAL_URI || 'mongodb://127.0.0.1:27017/nexusflow';
+
+  // 1. Try primary MongoDB URI (e.g., Atlas)
+  if (primaryURI) {
+    try {
+      console.log('[Database] Connecting to primary MongoDB...');
+      const conn = await mongoose.connect(primaryURI, {
+        serverSelectionTimeoutMS: 3500,
+      });
+      isConnected = true;
+      console.log(`[Database] Connected to Primary MongoDB: ${conn.connection.host} (${conn.connection.name})`);
+      setupListeners();
+      return conn;
+    } catch (error) {
+      console.warn(`[Database Warning] Primary connection failed: ${error.message}`);
+      console.log(`[Database] Attempting fallback to local MongoDB (${fallbackURI})...`);
     }
+  }
 
-    const conn = await mongoose.connect(mongoURI);
+  // 2. Fallback to local MongoDB
+  try {
+    const conn = await mongoose.connect(fallbackURI, {
+      serverSelectionTimeoutMS: 3000,
+    });
     isConnected = true;
-    console.log(`[Database] MongoDB Connected: ${conn.connection.host} (${conn.connection.name})`);
-
-    mongoose.connection.on('disconnected', () => {
-      isConnected = false;
-      console.warn('[Database] MongoDB disconnected');
-    });
-
-    mongoose.connection.on('error', (err) => {
-      console.error('[Database] MongoDB connection error:', err.message);
-    });
-
+    console.log(`[Database] Connected to Local MongoDB fallback: ${conn.connection.host} (${conn.connection.name})`);
+    setupListeners();
     return conn;
-  } catch (error) {
-    console.error(`[Database Error] Failed to connect to MongoDB: ${error.message}`);
-    process.exit(1);
+  } catch (fallbackError) {
+    console.error(`[Database Error] Local MongoDB fallback failed: ${fallbackError.message}`);
+    // Keep server alive so HTTP and Socket.IO routes remain available
+    return null;
   }
 };
+
+function setupListeners() {
+  mongoose.connection.on('disconnected', () => {
+    isConnected = false;
+    console.warn('[Database] MongoDB disconnected');
+  });
+
+  mongoose.connection.on('error', (err) => {
+    console.error('[Database] MongoDB connection error:', err.message);
+  });
+}
 
 module.exports = connectDB;
