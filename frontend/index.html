@@ -1,16 +1,157 @@
-<!DOCTYPE html>
-<html lang="en" class="h-full">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>NexusFlow | Visual IoT Telemetry & Rule Engine</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-  </head>
-  <body class="h-full bg-slate-950 text-slate-100 antialiased selection:bg-cyan-500 selection:text-white overflow-hidden">
-    <div id="root" class="h-full flex flex-col"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
-</html>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NexusFlow | Visual IoT workflow studio</title><meta name="description" content="Build and test visual workflows for IoT telemetry."><link rel="stylesheet" href="/src/landing.css"></head><body>
+<header id="navigation" class="nav" data-8b-section="navigation">
+  <a class="nav__brand" href="#noise" aria-label="NexusFlow home">
+    <strong class="wordmark">NexusFlow</strong>
+  </a>
+  <nav class="nav__menu" aria-label="Main">
+    <ul class="nav__links" data-8b-items=":scope > li">
+      <li><a class="m-link" href="#noise">How it works</a></li>
+      <li><a class="m-link" href="#sources">Workflow blocks</a></li>
+    </ul>
+    <a class="m-btn" href="/studio/">Open studio</a>
+  </nav>
+  <button class="nav__toggle m-btn-2" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+  <div class="nav__overlay" id="menu" role="dialog" aria-modal="true" aria-label="Menu" hidden>
+    <div class="nav__overlay-top">
+      <strong class="wordmark">NexusFlow</strong>
+      <button class="nav__close m-btn-2" type="button">Close</button>
+    </div>
+    <ul class="nav__overlay-links" data-8b-items=":scope > li">
+      <li><a class="m-link" href="#noise">How it works</a></li>
+      <li><a class="m-link" href="#sources">Workflow blocks</a></li>
+    </ul>
+    <a class="m-btn-2" href="/studio/">Open studio</a>
+  </div>
+</header>
+
+<main>
+
+
+<!-- noise: first screen: heading, lead, two calls to action, a field of 18 signal chips and the Monday note card (animation: scene:noise) -->
+<section id="noise" class="noise" data-8b-section="noise" aria-labelledby="noise-title">
+  <div class="noise__stage">
+    <div class="noise__head">
+      <h1 id="noise-title" class="m-text-2 noise__title">A thousand readings. One timely alert.</h1>
+      <p class="m-text noise__lead">Connect a sensor, smooth its readings, and decide when to sound the alarm. Build your first telemetry circuit on a canvas you can test.</p>
+      <div class="noise__cta"><a class="m-btn" href="/studio/">Build a circuit</a><a class="m-link" href="#note">See a sample alert</a></div>
+    </div>
+    <ul class="noise__field" data-8b-items=":scope > li" aria-label="Example machine signals" data-8b-fixed="18">
+      <li class="m-chip">Turbine 01 · 78°C</li>
+      <li class="m-chip">Pump pressure · 116 kPa</li>
+      <li class="m-chip">Motor vibration · 12 mm/s</li>
+      <li class="m-chip-2">Temperature rising</li>
+      <li class="m-chip">Window · 5 readings</li>
+      <li class="m-chip">Current · 6 A</li>
+      <li class="m-chip">Pump 01 online</li>
+      <li class="m-chip-2">Average · 83°C</li>
+      <li class="m-chip">Voltage · 228 V</li>
+      <li class="m-chip">Threshold · 80°C</li>
+      <li class="m-chip">Sensor connected</li>
+      <li class="m-chip">Temperature · 84°C</li>
+      <li class="m-chip-2">Overheat alert triggered</li>
+      <li class="m-chip">Humidity · 45%</li>
+      <li class="m-chip">Machine load · 90%</li>
+      <li class="m-chip">Motor 02 online</li>
+      <li class="m-chip">Sample received</li>
+      <li class="m-chip">Pressure stable</li>
+    </ul>
+    <article class="noise__note" aria-label="Example turbine alert">
+      <p class="m-text-3 noise__meta"><span>Turbine 01</span><span>Sample alert</span></p>
+      <p class="m-text-4 noise__sentence">Turbine temperature crossed 80°C.</p>
+      <ul class="m-text-3 noise__reasons" data-8b-items=":scope > li">
+        <li>Five readings in the rolling window</li>
+        <li>Average temperature reached 83°C</li>
+        <li>The overheat rule triggered</li>
+      </ul>
+      <p class="m-text-3 noise__actions"><span class="noise__pill">Sensor</span><span class="noise__pill">Rule</span><span class="noise__pill">Alert</span></p>
+    </article>
+  </div>
+</section>
+
+<!-- sources: five coloured columns, one per data source, each with a line of text and a sample "Heard this week" line (animation: scene:sources) -->
+<section id="sources" class="sources" data-8b-section="sources" aria-labelledby="sources-title">
+  <div class="sources__stage">
+    <header class="sources__head">
+      <h2 id="sources-title" class="m-text-2 sources__title">From sensor to signal.</h2>
+      <p class="m-text sources__lead">Follow a reading through the circuit, from the machine that sends it to the alert you see.</p>
+    </header>
+    <ol class="sources__cols" data-8b-items=":scope > li" data-8b-fixed="5">
+      <li class="sources__col"><div class="sources__body">
+        <p class="m-text sources__text">Choose the machine that supplies your readings.</p>
+        <p class="m-text-3 sources__heard">TURBINE_01</p>
+        <h3 class="m-text-4 sources__name">Device</h3>
+      </div></li>
+      <li class="sources__col"><div class="sources__body">
+        <p class="m-text sources__text">Pick a measurement from the incoming telemetry.</p>
+        <p class="m-text-3 sources__heard">Temperature · 83°C</p>
+        <h3 class="m-text-4 sources__name">Reading</h3>
+      </div></li>
+      <li class="sources__col"><div class="sources__body">
+        <p class="m-text sources__text">Smooth the last few readings in a rolling window.</p>
+        <p class="m-text-3 sources__heard">Window · 5 samples</p>
+        <h3 class="m-text-4 sources__name">Average</h3>
+      </div></li>
+      <li class="sources__col" data-sources-key><div class="sources__body">
+        <p class="m-text sources__text">Compare the result with a limit you choose.</p>
+        <p class="m-text-3 sources__heard">Threshold · above 80°C</p>
+        <h3 class="m-text-4 sources__name">Rule</h3>
+      </div></li>
+      <li class="sources__col"><div class="sources__body">
+        <p class="m-text sources__text">Send a message when the condition matches.</p>
+        <p class="m-text-3 sources__heard">Severity · high</p>
+        <h3 class="m-text-4 sources__name">Alert</h3>
+      </div></li>
+    </ol>
+  </div>
+</section>
+
+<!-- note: maroon panel with a sticky phone showing the weekly note, beside a heading and three explained parts (animation: scene:note) -->
+<section id="note" class="note" data-8b-section="note" aria-labelledby="note-title">
+  <div class="note__panel">
+    <div class="note__phone" role="img" aria-label="Example overheat alert on a phone">
+      <div class="note__screen">
+        <div class="note__status"><span>7:40</span><span class="note__island"></span><span>98%</span></div>
+        <div class="note__app">
+          <strong class="wordmark">NexusFlow</strong>
+          <span class="m-text-3">TURBINE_01 · local test</span>
+        </div>
+        <div class="note__block note__block--sentence" data-part="sentence">
+          <p class="note__label">This week</p>
+          <p class="note__big">Turbine temperature crossed 80°C.</p>
+        </div>
+        <div class="note__block note__block--reasons" data-part="reasons">
+          <p class="note__label">Because</p>
+          <ul>
+            <li>Sold out twice since Wednesday</li>
+            <li>Average temperature reached 83°C</li>
+            <li>The overheat rule triggered</li>
+          </ul>
+        </div>
+        <div class="note__block note__buttons" data-part="buttons"><span>Sensor</span><span>Rule</span><span>Alert</span></div>
+        <p class="note__history">Sample workflow · local simulation</p>
+      </div>
+    </div>
+  </div>
+  <div class="note__copy">
+    <h2 id="note-title" class="m-text-2 note__title" data-8b-motion="wave" data-8b-split="words">See what tripped the rule.</h2>
+    <p class="m-text-5 note__lead">Raise the machine load in the studio and watch a sample travel through your circuit.</p>
+    <ol class="note__parts" data-8b-items=":scope > li">
+      <li class="note__part" data-part="sentence">
+        <h3 class="m-text-4">Read the sensor</h3>
+        <p class="m-text">Start with temperature, pressure, or vibration. Each sensor block identifies its device and field.</p>
+      </li>
+      <li class="note__part" data-part="reasons">
+        <h3 class="m-text-4">Watch the average</h3>
+        <p class="m-text">A rolling window smooths brief spikes before the threshold checks the result.</p>
+      </li>
+      <li class="note__part" data-part="buttons">
+        <h3 class="m-text-4">Trigger an alert</h3>
+        <p class="m-text">When the reading meets your condition, the connected alert shows your message.</p>
+      </li>
+    </ol>
+    <a class="m-btn" href="/studio/">Open the workflow studio</a>
+  </div>
+</section>
+
+</main><script type="module" src="/src/landing.js"></script></body></html>

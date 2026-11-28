@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 76" width="760" height="76">
+<defs>
+<linearGradient id="p" x2="0" y2="1"><stop stop-color="#1e2424"/><stop offset=".17" stop-color="#b1b6ac"/><stop offset=".32" stop-color="#f0e5c6"/><stop offset=".56" stop-color="#8a8e80"/><stop offset=".85" stop-color="#4c544e"/><stop offset="1" stop-color="#222c29"/></linearGradient>
+<pattern id="truss" width="104" height="44" patternUnits="userSpaceOnUse"><path d="M-2 43 51 3l53 40M0 4h104" stroke="#191f21" stroke-width="7" fill="none"/><path d="m-2 41 53-40 53 40" stroke="#67706c" stroke-width="2" fill="none"/></pattern>
+</defs><rect width="760" height="44" fill="url(#truss)"/>
+<path d="M0 36q100 33 182-5t184 0 180 3 214-3" fill="none" stroke="#151d20" stroke-width="3"/>
+<path d="M0 40q100 33 182-5t184 0 180 3 214-3" fill="none" stroke="#786c50" stroke-width="2"/>
+<rect y="7" width="760" height="17" fill="url(#p)"/><rect y="27" width="760" height="8" fill="url(#p)"/>
+<g fill="url(#p)" stroke="#424944"><rect x="94" y="4" width="9" height="23"/><rect x="109" y="4" width="9" height="23"/><rect x="486" y="4" width="9" height="23"/><rect x="501" y="4" width="9" height="23"/></g>
+<path d="M275 31v13m48-13v13" stroke="#1f2526" stroke-width="3"/><rect x="261" y="43" width="77" height="8" rx="3" fill="#292e2d" stroke="#868875"/><rect x="265" y="48" width="69" height="3" rx="1" fill="#ffebbc"/>
+</svg>

@@ -69,7 +69,7 @@ export default function NodeConfigPanel({ node, onUpdate, onDelete, onClose }) {
   };
 
   return (
-    <div className="w-80 border-l border-slate-800 bg-slate-900/95 flex flex-col z-10 text-slate-200">
+    <div className="studio-inspector w-80 border-l border-slate-800 bg-slate-900/95 flex flex-col z-10 text-slate-200">
       {/* Header */}
       <div className="flex h-12 items-center justify-between border-b border-slate-800 px-4">
         <div className="flex items-center gap-2">
@@ -91,6 +91,11 @@ export default function NodeConfigPanel({ node, onUpdate, onDelete, onClose }) {
 
       {/* Body */}
       <div className="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
+        <label className="grid gap-2">
+          Model width · {data.displayWidth || 288} px
+          <input type="range" min="220" max="400" step="2" value={data.displayWidth || 288}
+            onChange={(event) => handleChange('displayWidth', Number(event.target.value))} />
+        </label>
         {/* Node ID indicator */}
         <div className="bg-slate-950 p-2 rounded-lg border border-slate-800 flex items-center justify-between font-mono text-[11px]">
           <span className="text-slate-400">Node ID:</span>

@@ -8,7 +8,7 @@ const INITIAL_NODES = [
   {
     id: 'sensor_1',
     type: 'sensor',
-    position: { x: 260, y: 60 },
+    position: { x: 0, y: 180 },
     data: {
       label: 'Main Turbine Sensor',
       deviceId: 'TURBINE_01',
@@ -18,7 +18,7 @@ const INITIAL_NODES = [
   {
     id: 'moving_avg_1',
     type: 'movingAverage',
-    position: { x: 260, y: 220 },
+    position: { x: 320, y: 40 },
     data: {
       label: 'Window Smoother',
       windowSize: 5,
@@ -28,7 +28,7 @@ const INITIAL_NODES = [
   {
     id: 'threshold_1',
     type: 'threshold',
-    position: { x: 260, y: 380 },
+    position: { x: 640, y: 200 },
     data: {
       label: 'Overheat Guard',
       field: 'temperature',
@@ -39,7 +39,7 @@ const INITIAL_NODES = [
   {
     id: 'alert_1',
     type: 'alert',
-    position: { x: 260, y: 540 },
+    position: { x: 940, y: 60 },
     data: {
       label: 'Dispatch High Temp Alert',
       message: 'Turbine temperature exceeded critical limit (80°C)',

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="240" viewBox="0 0 360 240">
+<defs><pattern id="grate" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M2 0v8" stroke="#42473a" stroke-width="3"/></pattern></defs>
+<rect width="360" height="240" fill="#838778"/><path d="M0 0h360v240M0 120h360M180 0v120M84 120v120" fill="none" stroke="#5f6558" stroke-width="3"/>
+<path d="M2 2h356M2 123h356M183 2v115M87 124v114" fill="none" stroke="#a2a594" opacity=".8"/>
+<g fill="#5c6254"><circle cx="7" cy="8" r="2"/><circle cx="174" cy="8" r="2"/><circle cx="174" cy="113" r="2"/><circle cx="9" cy="114" r="2"/><circle cx="352" cy="232" r="2"/><circle cx="94" cy="232" r="2"/></g>
+<rect x="259" y="164" width="62" height="19" rx="3" fill="url(#grate)" stroke="#626858"/>
+<g fill="none" stroke="#a4a796" opacity=".65"><path d="m34 65 21-5m-16 9 12-3m177 131 15-4m-10 7 11-3"/></g></svg>

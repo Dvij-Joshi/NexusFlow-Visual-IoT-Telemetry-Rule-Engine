@@ -7,10 +7,10 @@ import {
   MiniMap,
   useReactFlow,
 } from '@xyflow/react';
-import SensorNode from '../CustomNodes/SensorNode';
-import MovingAverageNode from '../CustomNodes/MovingAverageNode';
-import ThresholdNode from '../CustomNodes/ThresholdNode';
-import AlertNode from '../CustomNodes/AlertNode';
+import ProcessYard from './ProcessYard';
+import PlantMachine from './PlantMachine';
+import CircuitTest from './CircuitTest';
+import { ConveyorEdge } from './FactoryEquipment';
 import NodeSidebar from './NodeSidebar';
 import NodeConfigPanel from './NodeConfigPanel';
 import WorkflowToolbar from './WorkflowToolbar';
@@ -19,7 +19,7 @@ import { useWorkflowState } from '../../hooks/useWorkflowState';
 import { createWorkflow, updateWorkflow, getWorkflows } from '../../services/api';
 import { getWorkflowTemplateById } from '../../utils/workflowTemplates';
 
-function FlowCanvasInner({ onNotify, onActiveWorkflowsUpdated, onRegisterSaveHandler }) {
+function FlowCanvasInner({ monitor, onNotify, onActiveWorkflowsUpdated, onRegisterSaveHandler }) {
   const reactFlowWrapper = useRef(null);
   const { screenToFlowPosition, fitView } = useReactFlow();
 
@@ -128,16 +128,9 @@ function FlowCanvasInner({ onNotify, onActiveWorkflowsUpdated, onRegisterSaveHan
   }, [selectedNodeId, selectedEdgeId, deleteSelected, duplicateNode, onNotify]);
 
   // Register custom node types with React Flow
-  const nodeTypes = useMemo(
-    () => ({
-      sensor: SensorNode,
-      movingAverage: MovingAverageNode,
-      transform: MovingAverageNode, // backward compatibility with seeded workflows
-      threshold: ThresholdNode,
-      alert: AlertNode,
-    }),
-    []
-  );
+  const nodeTypes = useMemo(() => Object.fromEntries(['sensor','movingAverage','transform','threshold','alert'].map(type => [type, PlantMachine])), []);
+
+  const edgeTypes = useMemo(() => ({ conveyor: ConveyorEdge }), []);
 
   // Drag and drop handlers
   const onDragOver = useCallback((event) => {
@@ -291,12 +284,17 @@ function FlowCanvasInner({ onNotify, onActiveWorkflowsUpdated, onRegisterSaveHan
     }
   };
 
+  const [trace, setTrace] = useState(null);
+  const visibleNodes = useMemo(() => trace ? nodes.map(node => ({
+    ...node, data: { ...node.data, plant: trace.plant, testReading: trace[node.id] || 'Waiting for signal' },
+  })) : nodes, [nodes, trace, monitor]);
+
   const hasSelection = Boolean(selectedNodeId || selectedEdgeId);
 
   return (
     <div className="flex-1 min-h-0 flex flex-col relative bg-slate-950 select-none">
       {/* Top Toolbar */}
-      <WorkflowToolbar
+      {monitor ? <div className="bay-heading"><div><small>OPERATIONS / TEST CELL</small><h1>Commissioning bay</h1></div><span>{name}</span></div> : <WorkflowToolbar
         name={name}
         onNameChange={setName}
         nodeCount={nodes.length}
@@ -313,24 +311,35 @@ function FlowCanvasInner({ onNotify, onActiveWorkflowsUpdated, onRegisterSaveHan
         onSelectWorkflow={handleSelectSavedWorkflow}
         onSelectTemplate={handleSelectTemplate}
         isDirty={isDirty}
-      />
+      />}
 
       {/* Main Workspace Area (Sidebar + Canvas + Config Panel) */}
-      <div className="flex-1 min-h-0 flex relative overflow-hidden">
-        {/* Left Node Selection Panel */}
-        <NodeSidebar onAddNode={(type) => addNode(type)} />
+      <div className={`studio-floor flex-1 min-h-0 relative overflow-hidden ${monitor ? "bay-scene" : ""}`}>
+        <CircuitTest monitor={monitor} nodes={nodes} edges={edges} validation={validation} onTrace={setTrace} />
+        {<NodeSidebar onAddNode={(type) => {
+          const bounds = reactFlowWrapper.current.getBoundingClientRect();
+          addNode(type, screenToFlowPosition({ x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 }, { snapToGrid: true }));
+        }} />}
 
         {/* Center React Flow Canvas */}
         <div ref={reactFlowWrapper} className="flex-1 min-h-0 relative h-full">
+          <ProcessYard/>
           <ReactFlow
-            nodes={nodes}
-            edges={edges}
+            nodesDraggable
+            nodesConnectable
+            elementsSelectable
+            deleteKeyCode={["Backspace", "Delete"]}
+            snapToGrid
+            snapGrid={[20, 20]}
+            nodes={visibleNodes}
+            edgeTypes={edgeTypes}
+            edges={edges.map(edge => ({ ...edge, type: "conveyor", animated: false, data: { ...edge.data, moving: Boolean(trace?.[edge.target]) } }))}
             onNodesChange={onNodesChange}
             onEdgesChange={onEdgesChange}
             onConnect={onConnect}
             onDrop={onDrop}
             onDragOver={onDragOver}
-            onNodeClick={onNodeClick}
+            onNodeClick={monitor ? undefined : onNodeClick}
             onEdgeClick={onEdgeClick}
             onPaneClick={onPaneClick}
             nodeTypes={nodeTypes}
@@ -343,11 +352,11 @@ function FlowCanvasInner({ onNotify, onActiveWorkflowsUpdated, onRegisterSaveHan
               style: { stroke: '#38bdf8', strokeWidth: 2 },
             }}
           >
-            <Background gap={20} size={1} color="#1e293b" />
+            
             <Controls
               className="!bg-slate-900 !border-slate-800 !shadow-xl !rounded-lg [&>button]:!bg-slate-900 [&>button]:!border-slate-800 [&>button]:!text-slate-300 [&>button:hover]:!bg-slate-800 [&>button:hover]:!text-white"
             />
-            <MiniMap
+            {!monitor && <MiniMap
               nodeColor={(node) => {
                 switch (node.type) {
                   case 'sensor':
@@ -365,12 +374,12 @@ function FlowCanvasInner({ onNotify, onActiveWorkflowsUpdated, onRegisterSaveHan
               }}
               className="!bg-slate-900/90 !border-slate-800 !rounded-xl !shadow-2xl overflow-hidden"
               maskColor="rgba(2, 6, 23, 0.75)"
-            />
+            />}
           </ReactFlow>
         </div>
 
         {/* Right Properties Configuration Panel */}
-        {selectedNode && (
+        {!monitor && selectedNode && (
           <NodeConfigPanel
             node={selectedNode}
             onUpdate={updateNodeData}
@@ -395,10 +404,10 @@ function FlowCanvasInner({ onNotify, onActiveWorkflowsUpdated, onRegisterSaveHan
   );
 }
 
-export default function FlowCanvas({ onNotify, onActiveWorkflowsUpdated, onRegisterSaveHandler }) {
+export default function FlowCanvas({ monitor, onNotify, onActiveWorkflowsUpdated, onRegisterSaveHandler }) {
   return (
     <ReactFlowProvider>
-      <FlowCanvasInner
+      <FlowCanvasInner monitor={monitor}
         onNotify={onNotify}
         onActiveWorkflowsUpdated={onActiveWorkflowsUpdated}
         onRegisterSaveHandler={onRegisterSaveHandler}
