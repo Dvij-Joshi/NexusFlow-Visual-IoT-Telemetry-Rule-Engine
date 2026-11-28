@@ -196,3 +196,8 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 .plant-drive{position:relative;padding-left:43px;min-height:37px}.plant-drive::before{content:"";position:absolute;left:2px;top:2px;width:32px;height:32px;transform:rotate(var(--dial));border-radius:50%;border:3px solid #111a19;box-shadow:0 1px 1px #d3d3b5,inset 1px 1px 2px #c5c9b6;background:linear-gradient(90deg,transparent 45%,#ecc97b 46% 54%,transparent 55%) center top / 100% 11px no-repeat,radial-gradient(circle at 35% 30%,#889186,#394440 61%,#192423)}
 .plant-drive input{cursor:ew-resize}
 @media(max-width:700px){.plant-drive{padding-left:0}.plant-drive::before{display:none}.bay-scene .react-flow::before{height:33px;background-size:380px 38px}}
+.process-yard {position:absolute;inset:0;pointer-events:none;background-color:#505953;background-repeat:repeat}
+#root .studio-floor .react-flow {background:transparent}
+.bay-scene .react-flow::after {background:linear-gradient(123deg,#ffdaa412,transparent 45%,#17272a20)}
+.studio-floor .plant-tag {background:#263632ed;color:#fff0cb;border:1px solid #aab098;letter-spacing:.04em}
+.studio-floor .plant-machine .react-flow__handle {top:44%;width:12px;height:16px;background:#b5bcb0;border:2px solid #384a46}

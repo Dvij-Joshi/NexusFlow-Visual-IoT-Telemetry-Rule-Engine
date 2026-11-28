@@ -7,9 +7,10 @@ import {
   MiniMap,
   useReactFlow,
 } from '@xyflow/react';
+import ProcessYard from './ProcessYard';
 import PlantMachine from './PlantMachine';
 import CircuitTest from './CircuitTest';
-import { MachineNode, ConveyorEdge } from './FactoryEquipment';
+import { ConveyorEdge } from './FactoryEquipment';
 import NodeSidebar from './NodeSidebar';
 import NodeConfigPanel from './NodeConfigPanel';
 import WorkflowToolbar from './WorkflowToolbar';
@@ -91,8 +92,8 @@ function FlowCanvasInner({ monitor, onNotify, onActiveWorkflowsUpdated, onRegist
   }, []);
 
   // Register custom node types with React Flow
-  const nodeTypes = useMemo(() => Object.fromEntries(['sensor','movingAverage','transform','threshold','alert'].map(type => [type, MachineNode])), []);
-  const plantTypes = useMemo(() => Object.fromEntries(Object.keys(nodeTypes).map(type => [type, PlantMachine])), [nodeTypes]);
+  const nodeTypes = useMemo(() => Object.fromEntries(['sensor','movingAverage','transform','threshold','alert'].map(type => [type, PlantMachine])), []);
+
   const edgeTypes = useMemo(() => ({ conveyor: ConveyorEdge }), []);
 
   // Drag and drop handlers
@@ -239,7 +240,7 @@ function FlowCanvasInner({ monitor, onNotify, onActiveWorkflowsUpdated, onRegist
 
   const [trace, setTrace] = useState(null);
   const visibleNodes = useMemo(() => trace ? nodes.map(node => ({
-    ...node, data: { ...node.data, plant: monitor ? trace.plant : undefined, testReading: trace[node.id] || 'Waiting for signal' },
+    ...node, data: { ...node.data, plant: trace.plant, testReading: trace[node.id] || 'Waiting for signal' },
   })) : nodes, [nodes, trace, monitor]);
 
   const hasSelection = Boolean(selectedNodeId || selectedEdgeId);
@@ -275,6 +276,7 @@ function FlowCanvasInner({ monitor, onNotify, onActiveWorkflowsUpdated, onRegist
 
         {/* Center React Flow Canvas */}
         <div ref={reactFlowWrapper} className="flex-1 min-h-0 relative h-full">
+          <ProcessYard/>
           <ReactFlow
             nodesDraggable
             nodesConnectable
@@ -293,7 +295,7 @@ function FlowCanvasInner({ monitor, onNotify, onActiveWorkflowsUpdated, onRegist
             onNodeClick={monitor ? undefined : onNodeClick}
             onEdgeClick={onEdgeClick}
             onPaneClick={onPaneClick}
-            nodeTypes={monitor ? plantTypes : nodeTypes}
+            nodeTypes={nodeTypes}
             fitView
             proOptions={{ hideAttribution: true }}
             className="bg-slate-950 h-full w-full"

@@ -26,36 +26,41 @@ function gauge(c,x,y,v){
   c.rotate(-2+Math.min(1,Math.max(0,v/110))*4);c.fillStyle='#793323';c.fillRect(-.8,-9,1.6,11);c.restore();
   disk(c,x,y,1.7);c.fillStyle='#ffffff52';c.beginPath();c.ellipse(x-3,y-5,6,2,-.4,0,7);c.fill();
 }
+// Overhead sprites share a concrete plinth, hard southeast shadows and inked edges.
 function turbine(c,t,v){
-  plate(c,53,61,99,63,paint,20);
-  for(let i=0;i<12;i++)plate(c,74+i*5,62,3,55,steel,1);
-  plate(c,123,44,16,22);plate(c,120,41,22,6);plate(c,147,78,27,32);
-  disk(c,61,93,37);ring(c,61,93,32);disk(c,61,93,27,['#141c1d','#35403d','#141a18']);
-  c.save();c.translate(61,93);c.rotate(t);
-  for(let i=0;i<12;i++){c.rotate(Math.PI/6);c.beginPath();c.moveTo(3,-4);c.quadraticCurveTo(17,-18,25,-8);c.quadraticCurveTo(14,-9,6,2);c.fillStyle=finish(c,0,-16,20,20,steel);c.fill();}
-  c.restore();disk(c,61,93,7);gauge(c,151,68,v);
+  plate(c,29,39,131,79,paint,12);plate(c,111,47,52,63,steel,6);
+  for(let x=116;x<159;x+=6)plate(c,x,51,3,56,paint,1);
+  disk(c,76,78,42,['#293337','#d29556','#d9a36a','#755b43']);ring(c,76,78,37);
+  disk(c,76,78,31,['#202b29','#4a514c','#152323']);
+  c.save();c.translate(76,78);c.rotate(t);
+  for(let i=0;i<9;i++){c.rotate(Math.PI*2/9);c.beginPath();c.moveTo(5,-3);c.quadraticCurveTo(20,-22,28,-11);c.lineTo(26,-5);c.quadraticCurveTo(14,-7,6,5);c.fillStyle=finish(c,4,-16,22,19,steel);c.fill();c.stroke();}
+  c.restore();disk(c,76,78,9,brass);gauge(c,148,45,v);
 }
 function drums(c,t,v){
-  plate(c,37,86,138,17);plate(c,67,41,74,9); 
-  for(const x of [54,112]){plate(c,x,46,37,77,steel,9,true);for(const y of [50,60,100,115])plate(c,x-3,y,43,5);
-    plate(c,x+11,68,14,27,['#222e29','#395044','#1c2a24']);for(let i=0;i<5;i++){c.fillStyle=i<2+(Math.sin(t)+1)?'#a1caa2':'#647165';c.fillRect(x+14,72+4*i,8,2);}
-    bolt(c,x+3,62);bolt(c,x+32,106);}
-  gauge(c,98,76,v);
+  plate(c,29,40,143,75,paint,6);
+  for(const x of [64,135]){
+    disk(c,x+3,81,31,['#313d3a','#394944']);disk(c,x,77,30,steel);ring(c,x,77,26,8);
+    disk(c,x,77,21,['#697d77','#adb8a6','#728779']);disk(c,x,77,7,brass);
+    c.save();c.translate(x,77);c.rotate(t*.14);c.fillStyle='#46574e';c.fillRect(-16,-2,32,4);c.restore();
+  }gauge(c,100,108,v);
 }
 function valve(c,t,v){
-  plate(c,25,94,151,26);disk(c,101,105,23,paint);plate(c,94,58,14,35,steel,2,true);
-  for(const x of [36,151]){plate(c,x,88,10,39);bolt(c,x+5,93);bolt(c,x+5,121);}
-  plate(c,83,81,36,6);c.save();c.translate(101,54);c.scale(1,.44);c.rotate(t);
-  c.lineWidth=7;c.strokeStyle=finish(c,-30,-30,50,50,['#542a21','#de854d','#793b29']);c.beginPath();c.arc(0,0,30,0,7);c.stroke();
-  for(let i=0;i<4;i++){c.rotate(Math.PI/2);c.fillStyle='#985631';c.fillRect(0,-2,28,4);}c.restore();gauge(c,101,104,v);
+  plate(c,10,67,180,24,steel);for(const x of [27,157])plate(c,x,58,12,43,brass);
+  disk(c,100,78,34,paint);ring(c,100,78,28,8);
+  c.save();c.translate(100,76);c.rotate(t);
+  for(let i=0;i<5;i++){c.rotate(Math.PI*2/5);plate(c,-2,-28,5,28,['#663f30','#db8955'],1);}
+  c.lineWidth=7;c.strokeStyle='#423c31';c.beginPath();c.arc(0,1,28,0,Math.PI*2);c.stroke();
+  c.lineWidth=5;c.strokeStyle='#df864f';c.beginPath();c.arc(0,-1,28,0,Math.PI*2);c.stroke();
+  c.restore();disk(c,100,76,6,brass);gauge(c,145,48,v);
 }
 function beacon(c,t,v,lit){
-  plate(c,64,78,72,46,paint);plate(c,76,72,47,7);
-  plate(c,80,37,38,36,lit?['#763426','#f47b48','#fff1bf','#e0522d','#733322']:['#492d29','#a66452','#b57d62','#623b33'],10,true);
-  for(let y=43;y<69;y+=4){c.fillStyle='#472a273d';c.fillRect(81,y,36,1);}
-  if(lit){const x=99+Math.sin(t)*10;const g=c.createRadialGradient(x,53,0,x,53,43);g.addColorStop(0,'#ffcb75df');g.addColorStop(1,'#ff662200');c.fillStyle=g;c.fillRect(x-43,10,86,86);}
-  for(let i=0;i<6;i++)plate(c,75,87+i*4,35,2,['#101b19','#68756c'],1);
-  for(const x of [69,131]){bolt(c,x,83);bolt(c,x,118);}
+  plate(c,39,43,123,73,paint,5);
+  for(let y=53;y<106;y+=6)plate(c,48,y,34,3,steel,1);
+  disk(c,120,79,29,steel);ring(c,120,79,25,8);
+  disk(c,120,79,21,lit?['#8e3523','#ff9b48','#fb5331']:['#4b2524','#aa5c46','#6b3730']);
+  c.save();c.translate(120,79);c.rotate(t);c.fillStyle=lit?'#ffdd98':'#cb967a';c.fillRect(-14,-3,28,6);
+  if(lit){const g=c.createRadialGradient(0,0,3,0,0,54);g.addColorStop(0,'#ffb55cd4');g.addColorStop(1,'#ff582300');c.fillStyle=g;c.beginPath();c.moveTo(0,0);c.arc(0,0,54,-.5,.5);c.fill();}
+  c.restore();
 }
 const renderers={sensor:turbine,movingAverage:drums,transform:drums,threshold:valve,alert:beacon};
 export default function PlantMachine({type,data,isConnectable}){
@@ -63,15 +68,16 @@ export default function PlantMachine({type,data,isConnectable}){
   useEffect(()=>{const canvas=ref.current,c=canvas.getContext('2d');let frame,angle=0,last=0,opening=0,previous=null;
     const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
     function draw(now){const d=read.current,active=d.testReading && d.testReading!=='Waiting for signal',v=parseFloat(d.testReading?.split(' · ')[1])||0;
-      const dt=Math.min(.05,(now-last)/1000);last=now;if(active&&!motion.matches)angle+=dt*(type==='threshold'?1:4+v*.06);
+      const dt=Math.min(.05,(now-last)/1000);last=now;if(active&&!motion.matches)angle+=dt*(type==='threshold'?1:3+(d.plant?.load??40)*.12);
       if((!active || motion.matches) && previous===d){frame=requestAnimationFrame(draw);return;}
       previous=d;
       opening+=( (d.plant?.state==='Tripped'?1:0)-opening)*Math.min(1,dt*5);
       c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,200,150);
-      const shadow=c.createRadialGradient(103,131,4,103,131,83);shadow.addColorStop(0,'#101513b0');shadow.addColorStop(1,'#10151300');
-      c.save();c.translate(0,97);c.scale(1,.28);c.fillStyle=shadow;c.fillRect(8,38,183,180);c.restore();
-      for(const y of [118,132]){plate(c,20,y,160,7);for(const x of [31,166])bolt(c,x,y+3);}
-      for(const x of [47,142])plate(c,x,114,11,18,paint);
+      c.fillStyle='#1e29265e';c.fillRect(19,37,169,102);
+      plate(c,11,27,169,102,['#b4b5a4','#929b8e','#7b877d'],3);
+      plate(c,17,33,157,89,['#56695e','#63786b','#405348'],2);
+      for(const x of [22,168])for(const y of [38,117])bolt(c,x,y);
+      for(const x of [0,175])plate(c,x,71,25,12,steel,1);
       c.save();if(active&&type==='sensor'&&!motion.matches)c.translate(Math.sin(angle*7)*.45,0);
       renderers[type](c,type==='threshold'?opening*2.4:angle,v,active);c.restore();
       if(active && d.plant?.pressure>130 && (type==='sensor'||type==='movingAverage')){

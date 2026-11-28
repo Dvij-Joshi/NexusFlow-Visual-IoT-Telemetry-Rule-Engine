@@ -20,9 +20,11 @@ export default function CircuitTest({ monitor, nodes, edges, validation, onTrace
   const latchRef=React.useRef('');
   const graph=React.useRef({nodes,edges});graph.current={nodes,edges};
   const faultRef=React.useRef(fault);
-  faultRef.current=monitor ? fault : '';
+  faultRef.current=fault;
   const kinds=React.useMemo(()=>nodes.map(n=>n.type),[nodes]);
-  usePlantSound(running,load,Boolean(latched),volume,monitor && sound,kinds);
+  const unlockSound=usePlantSound(running && validation.isValid,load,Boolean(latched),volume,sound,kinds,fault);
+  const startStop=()=>{if(!running && sound)unlockSound();setRunning(value=>!value);};
+  const switchSound=next=>{if(next)unlockSound();setSound(next);};
   const loadRef = React.useRef(load);
   loadRef.current = load;
   useEffect(() => {
@@ -73,7 +75,7 @@ export default function CircuitTest({ monitor, nodes, edges, validation, onTrace
       }
       const alarm = nodes.find(node => node.type === "alert" && trace[node.id]);
       const message = alarm ? trace[alarm.id] : issue || null;
-      if (monitor) {
+      {
         unsafeSamples=message ? unsafeSamples+1 : 0;
         if (unsafeSamples>=3) { latchRef.current=message; setLatched(message); }
         const state=latchRef.current?'Tripped':unsafeSamples>=2?'Overloaded':unsafeSamples || reading.temperature>76?'Warning':'Running';
@@ -90,13 +92,15 @@ export default function CircuitTest({ monitor, nodes, edges, validation, onTrace
     sample();
     const timer = setInterval(sample, 800);
     return () => clearInterval(timer);
-  }, [running, validation.isValid, onTrace, monitor]);
+  }, [running, validation.isValid, onTrace]);
   if (monitor) return <TestBench fault={fault} setFault={next=>{setFault(next);if(next==='Power cut'){setRunning(false);setLatched('Power cut');latchRef.current='Power cut';}}}
-    latched={latched} plantState={running ? plantState : samples.length?'Stopped':'Idle'} reset={()=>{setLatched('');latchRef.current='';}} volume={volume} setVolume={setVolume} sound={sound} setSound={setSound} running={running} samples={samples} load={load} setLoad={setLoad} valid={validation.isValid} toggle={() => setRunning(value => !value)} />;
+    latched={latched} plantState={running ? plantState : samples.length?'Stopped':'Idle'} reset={()=>{setLatched('');latchRef.current='';}} volume={volume} setVolume={setVolume} sound={sound} setSound={switchSound} running={running} samples={samples} load={load} setLoad={setLoad} valid={validation.isValid} toggle={startStop} />;
   return <div className="circuit-test">
-    <button type="button" disabled={!validation.isValid && !running} aria-pressed={running} onClick={() => setRunning(!running)}>
+    <button type="button" disabled={(!validation.isValid && !running)||fault==='Power cut'} aria-pressed={running} onClick={startStop}>
       {running ? 'Stop machines' : 'Start test run'}
     </button>
+    <button aria-pressed={sound} onClick={()=>switchSound(!sound)}>{sound?'Mute plant':'Enable sound'}</button>
+    {latched && <button disabled={Boolean(fault)||Boolean(running && samples.at(-1)?.alarm)} onClick={()=>{setLatched('');latchRef.current='';}}>Reset relay</button>}
     {running && <label>Machine load · {load}%<input aria-label="Machine load" type="range" min="0" max="100" value={load} onChange={e => setLoad(Number(e.target.value))} /></label>}
   </div>;
 }

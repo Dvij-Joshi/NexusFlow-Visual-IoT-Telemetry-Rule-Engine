@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="840" viewBox="0 0 1600 840">
+<defs>
+<pattern id="cement" width="152" height="110" patternUnits="userSpaceOnUse"><rect width="152" height="110" fill="#79817a"/><path d="M0 0h152v110" fill="none" stroke="#525e57" stroke-width="2"/><path d="m35 1 5 12-6 7 4 8m80 77-11-5-4-10" fill="none" stroke="#5e6860"/><path d="M2 2h148" stroke="#9a9f8f"/></pattern>
+<pattern id="stripe" width="24" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><rect width="24" height="16" fill="#303b39"/><rect width="12" height="16" fill="#ccb369"/></pattern>
+<pattern id="roof" width="18" height="20" patternUnits="userSpaceOnUse"><rect width="18" height="20" fill="#566b70"/><path d="M2 0v20" stroke="#8d9c9c" stroke-width="3"/><path d="M6 0v20" stroke="#374b50" stroke-width="2"/></pattern>
+<pattern id="grille" width="7" height="8" patternUnits="userSpaceOnUse"><rect width="7" height="8" fill="#24312f"/><path d="M1 0v8M0 1h7" stroke="#70796b"/></pattern>
+<pattern id="mesh" width="12" height="12" patternUnits="userSpaceOnUse"><path d="m0 0 12 12m0-12L0 12" stroke="#91988a" stroke-width="1"/></pattern>
+<filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".48" numOctaves="3" stitchTiles="stitch"/></filter>
+<g id="fan"><rect width="62" height="62" rx="3" fill="#354440" stroke="#192826" stroke-width="3"/><circle cx="31" cy="31" r="23" fill="#67756c" stroke="#a2a596"/><path d="m16 14 29 34m-30-2 32-30M9 31h44M31 9v45" stroke="#344341" stroke-width="4"/><circle cx="31" cy="31" r="6" fill="#24352f"/></g>
+<g id="lorry" stroke="#283330" stroke-width="3"><rect x="5" y="8" width="174" height="54" fill="#25312f" opacity=".45"/><rect x="0" y="0" width="123" height="50" rx="3" fill="#b77945"/><path d="M9 4v42m12-42v42m12-42v42m12-42v42m12-42v42m12-42v42m12-42v42m12-42v42m12-42v42" stroke="#d29b67"/><rect x="123" y="13" width="13" height="24" fill="#272e2a"/><rect x="135" y="1" width="40" height="48" rx="6" fill="#bfc6b2"/><path d="m159 6 10 3v32l-10 3z" fill="#445a60"/><path d="M174 9v7m0 20v7" stroke="#efd9aa"/></g>
+</defs>
+<rect width="1600" height="840" fill="#454e4d"/>
+<path d="M0 91h1600M0 737h1600" stroke="#c4b279" stroke-width="3" stroke-dasharray="45 39"/>
+<rect x="127" y="136" width="1343" height="535" rx="8" fill="#283633"/><rect x="118" y="125" width="1340" height="535" rx="5" fill="url(#cement)" stroke="#a5a99b" stroke-width="8"/>
+<path d="M138 178v-31h82m1100 0h115v42m0 406v40h-80m-1115 0H138v-38" fill="none" stroke="#e1c974" stroke-width="5"/>
+<path d="M142 600h1287" stroke="#b8aa73" stroke-width="3" stroke-dasharray="54 13"/>
+<path d="M143 627h780" stroke="url(#stripe)" stroke-width="12"/>
+<rect x="112" y="215" width="14" height="335" fill="url(#grille)"/><rect x="1451" y="215" width="14" height="335" fill="url(#grille)"/>
+<g opacity=".53" fill="#e4ddbd" font-family="monospace" font-weight="bold"><text x="158" y="199" font-size="24">PROCESS YARD</text><text x="1134" y="631" font-size="19">KEEP CLEAR  »</text></g>
+<path d="M180 675h780m-690 0v38m70-38v38m70-38v38m70-38v38" fill="none" stroke="#b4b5a4" stroke-width="3"/>
+<use href="#lorry" x="968" y="677"/>
+<rect x="-12" y="-25" width="855" height="91" fill="#25302e"/><rect x="-14" y="-32" width="845" height="84" fill="url(#roof)" stroke="#24322f" stroke-width="6"/>
+<use href="#fan" x="105" y="-21"/><use href="#fan" x="181" y="-21"/>
+<g fill="url(#roof)" stroke="#293935" stroke-width="5"><rect x="270" y="780" width="830" height="82"/><rect x="1513" y="234" width="115" height="359"/></g>
+<use href="#fan" x="1519" y="284"/><use href="#fan" x="1519" y="364"/>
+<rect x="17" y="199" width="28" height="389" fill="url(#mesh)" stroke="#34413c" stroke-width="3"/>
+<g fill="#697a71" stroke="#293d39" stroke-width="5"><circle cx="88" cy="793" r="53"/><circle cx="201" cy="793" r="45"/></g><path d="M35 792h107m14 1h90" stroke="#a9afa0" stroke-width="6"/>
+<rect width="1600" height="840" opacity=".075" filter="url(#rough)"/>
+</svg>
