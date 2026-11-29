@@ -67,7 +67,12 @@ const broadcastAlert = (alertData) => {
   io.to('factory:'+alertData.factoryId).emit('telemetry:alert', alertData);
 };
 
+function broadcastGraphEvent(factoryId, type, data) {
+  if (io && factoryId) io.to('factory:'+factoryId).emit(type, { ...data, type });
+}
+
 module.exports = {
+  broadcastGraphEvent,
   initSocketServer,
   getIO,
   broadcastTelemetry,

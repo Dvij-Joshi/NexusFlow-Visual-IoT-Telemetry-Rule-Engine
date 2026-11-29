@@ -35,6 +35,7 @@ class GraphParser {
           targetHandle: edge.targetHandle,
         });
         targetNode.incoming.push({
+          id: edge.id || edge.source + "-" + edge.target,
           sourceId: edge.source,
           sourceHandle: edge.sourceHandle,
           targetHandle: edge.targetHandle,

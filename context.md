@@ -135,3 +135,7 @@ Backend integration tests require MongoDB. The authentication integration test u
 - Updated `graphify-out/` knowledge graph to 487 nodes / 816 edges from commit `f2962403`, reflecting all files added since the previous graph build.
 - Verification: frontend tests 13/13 passed, frontend production build succeeded (known chunk-size warning). Backend tests require a running MongoDB instance and were not run.
 - Git workflow compliance relies on agents following `AGENTS.md`. No Git hooks are installed.
+
+### Logic compiler hooks
+
+Branch-based stream routing now preserves target handles for multi-input processors. Each traversed edge publishes a factory-scoped pulse. Legacy machines publish changed readings. The graph-events Jest regression passed, including redeployment teardown.
