@@ -8,8 +8,9 @@ class IngestionService {
    * Ingest a single telemetry reading
    * @param {Object} data
    */
-  async ingestSingle(data) {
+  async ingestSingle(data,factoryId) {
     const reading = {
+      factoryId,
       timestamp: data.timestamp ? new Date(data.timestamp) : new Date(),
       deviceId: data.deviceId,
       metadata: {
@@ -31,7 +32,7 @@ class IngestionService {
 
     // 2. Update device lastSeen & status (fire-and-forget for speed)
     Device.findOneAndUpdate(
-      { deviceId: data.deviceId },
+      { factoryId,deviceId: data.deviceId },
       { lastSeen: new Date(), status: 'online' }
     ).catch(() => {});
 
@@ -48,12 +49,13 @@ class IngestionService {
    * Ingest a batch of telemetry readings (optimized for high throughput)
    * @param {Array<Object>} batch
    */
-  async ingestBatch(batch) {
+  async ingestBatch(batch,factoryId) {
     if (!Array.isArray(batch) || batch.length === 0) {
       throw new Error('Batch must be a non-empty array of telemetry readings');
     }
 
     const prepared = batch.map((item) => ({
+      factoryId,
       timestamp: item.timestamp ? new Date(item.timestamp) : new Date(),
       deviceId: item.deviceId,
       metadata: {
@@ -74,7 +76,7 @@ class IngestionService {
     const uniqueDeviceIds = [...new Set(batch.map((item) => item.deviceId))];
     uniqueDeviceIds.forEach((id) => {
       Device.findOneAndUpdate(
-        { deviceId: id },
+        { factoryId,deviceId: id },
         { lastSeen: new Date(), status: 'online' }
       ).catch(() => {});
     });

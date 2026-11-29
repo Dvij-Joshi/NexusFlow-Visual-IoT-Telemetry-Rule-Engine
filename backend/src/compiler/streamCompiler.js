@@ -134,6 +134,7 @@ class StreamCompiler {
             const thresholdValue = data._thresholdBreached ?? Number(config.value || config.threshold || 80);
 
             alertService.triggerAlert({
+              factoryId:workflow.factoryId,
               workflowId,
               deviceId: devId,
               message: config.message || config.label || `Threshold exceeded for ${devId}`,
@@ -184,7 +185,7 @@ class StreamCompiler {
 
     for (const [id, pipeline] of this.activePipelines.entries()) {
       try {
-        pipeline.ingress$.next(plain);
+        if(pipeline.workflow.factoryId===plain.factoryId) pipeline.ingress$.next(plain);
       } catch (err) {
         console.error(`[StreamCompiler] Failed to process telemetry for pipeline ${id}:`, err);
       }

@@ -24,6 +24,13 @@ const devices = [
   { deviceId: 'PUMP_01', field: 'pressure', base: 3.5, range: 1.5, unit: 'bar' },
 ];
 
+/**
+ * Generate a simulated telemetry payload for a given mock device.
+ *
+ * @param {Object} device - Device configuration entry from `devices`
+ * @param {boolean} [forceAbnormal=false] - Whether to inject a threshold-breaching spike
+ * @returns {Object} Telemetry payload ready for POST /api/telemetry
+ */
 function generateReading(device, forceAbnormal = false) {
   const jitter = (Math.random() - 0.5) * device.range;
   let value = device.base + jitter;
@@ -55,7 +62,7 @@ function sendReading(reading) {
       `${BASE_URL}/api/telemetry`,
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) },
+        headers: { Authorization: 'Bearer '+(process.env.INGESTION_KEY || ''), 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) },
       },
       (res) => {
         let body = '';

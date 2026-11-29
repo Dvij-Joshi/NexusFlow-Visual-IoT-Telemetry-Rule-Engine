@@ -2,7 +2,7 @@ import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { applyNodeChanges, applyEdgeChanges, addEdge } from '@xyflow/react';
 import { isValidConnection, validateWorkflow } from '../utils/workflowValidator';
 
-const STORAGE_KEY = 'nexusflow_active_workflow_state';
+
 
 const INITIAL_NODES = [
   {
@@ -89,13 +89,13 @@ function generateNodeId(type) {
   return `${prefix}_${Date.now().toString(36).slice(-4)}_${idCounter}`;
 }
 
-function getSavedLocalDraft() {
+function getSavedLocalDraft(STORAGE_KEY) {
   try {
     if (typeof window === 'undefined') return null;
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed && Array.isArray(parsed.nodes) && parsed.nodes.length > 0) {
+      if (parsed && Array.isArray(parsed.nodes)) {
         return parsed;
       }
     }
@@ -105,9 +105,13 @@ function getSavedLocalDraft() {
   return null;
 }
 
-export function useWorkflowState(initialState = {}) {
-  // Try to load cached draft from localStorage on first mount
-  const localDraft = useMemo(() => getSavedLocalDraft(), []);
+export function useWorkflowState(accountOrState = {}, maybeInitialState = {}) {
+  const isAccountString = typeof accountOrState === 'string';
+  const account = isAccountString ? accountOrState : null;
+  const initialState = isAccountString ? maybeInitialState : (accountOrState || {});
+
+  const STORAGE_KEY = account ? 'nexusflow:draft:' + account : 'nexusflow_active_workflow_state';
+  const localDraft = useMemo(() => getSavedLocalDraft(STORAGE_KEY), [STORAGE_KEY]);
 
   const [workflowId, setWorkflowId] = useState(
     initialState.workflowId || localDraft?.workflowId || null
@@ -121,11 +125,11 @@ export function useWorkflowState(initialState = {}) {
       'Monitors turbine temperature with moving average and triggers alerts.'
   );
   const [isActive, setIsActive] = useState(
-    initialState.isActive ?? localDraft?.isActive ?? true
+    initialState.isActive ?? (typeof localDraft?.isActive === 'boolean' ? localDraft.isActive : true)
   );
 
   const [nodes, setNodes] = useState(() => {
-    const rawNodes = initialState.nodes || localDraft?.nodes || INITIAL_NODES;
+    const rawNodes = localDraft?.nodes?.length ? localDraft.nodes : (initialState.nodes || INITIAL_NODES);
     return rawNodes.map((n) => ({
       ...n,
       type: n.type === 'transform' ? 'movingAverage' : n.type,
@@ -133,9 +137,8 @@ export function useWorkflowState(initialState = {}) {
   });
 
   const [edges, setEdges] = useState(
-    initialState.edges || localDraft?.edges || INITIAL_EDGES
+    localDraft?.edges?.length ? localDraft.edges : (initialState.edges || INITIAL_EDGES)
   );
-
   const [selectedNodeId, setSelectedNodeId] = useState(null);
   const [selectedEdgeId, setSelectedEdgeId] = useState(null);
   const [isDirty, setIsDirty] = useState(false);

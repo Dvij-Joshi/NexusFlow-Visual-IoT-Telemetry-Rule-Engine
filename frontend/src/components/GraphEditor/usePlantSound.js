@@ -38,8 +38,9 @@ export function usePlantSound(running,load,alarm,volume,enabled,kinds,fault){
     const t=e.ctx.currentTime, power=load/100;
     const ramp=(param,value,lag=.18)=>param.setTargetAtTime(value,t,lag);
     const drive=running&&kinds.includes('sensor'), filtering=running&&kinds.some(k=>k==='movingAverage'||k==='transform');
-    const sounding=enabled&&(running||alarm);
-    ramp(e.master.gain,sounding ? .45*(volume/100)**1.5*Math.min(1,.55+zoom*.3):0,.025);
+    const sounding=enabled&&running;
+    if(sounding) ramp(e.master.gain,.45*(volume/100)**1.5*Math.min(1,.55+zoom*.3),.025);
+    else {e.master.gain.cancelScheduledValues(t);e.master.gain.setValueAtTime(0,t);}
     ramp(e.motor.osc.frequency,32+52*power,.55);ramp(e.rotor.osc.frequency,99+212*power,.55);
     ramp(e.motor.gain.gain,drive?.14+.13*power:0);ramp(e.rotor.gain.gain,drive?.035+.085*power:0);
     ramp(e.drum.osc.frequency,57+35*power);ramp(e.drum.gain.gain,filtering?.07+.07*power:0);

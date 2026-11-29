@@ -6,7 +6,7 @@ const Alert = require('../models/Alert');
 const getAlerts = async (req, res) => {
   try {
     const { deviceId, workflowId, severity, status, limit = 50, page = 1 } = req.query;
-    const filter = {};
+    const filter = {factoryId:req.factoryId};
     if (deviceId) filter.deviceId = deviceId;
     if (workflowId) filter.workflowId = workflowId;
     if (severity) filter.severity = severity;
@@ -38,7 +38,7 @@ const getAlerts = async (req, res) => {
  */
 const getAlertById = async (req, res) => {
   try {
-    const alert = await Alert.findOne({ alertId: req.params.alertId });
+    const alert = await Alert.findOne({ factoryId:req.factoryId,alertId: req.params.alertId });
     if (!alert) {
       return res.status(404).json({ success: false, error: 'Alert not found' });
     }
@@ -74,7 +74,7 @@ const resolveAlert = async (req, res) => {
     }
 
     const alert = await Alert.findOneAndUpdate(
-      { alertId: req.params.alertId },
+      { factoryId:req.factoryId,alertId: req.params.alertId },
       updateFields,
       { new: true }
     );

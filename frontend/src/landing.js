@@ -1,3 +1,15 @@
+async function updateProfileLink() {
+  let signedIn = false;
+  try {
+    const base = import.meta.env.VITE_API_URL || '/api';
+    const response = await fetch(base + '/auth/session', {credentials:'include',cache:'no-store'});
+    if (response.ok) signedIn = Boolean((await response.json()).email);
+  } catch { /* The public landing page also works offline. */ }
+  document.querySelectorAll('[data-account-link]').forEach(link => { link.hidden = !signedIn; });
+}
+window.addEventListener('pageshow', updateProfileLink);
+window.addEventListener('focus', updateProfileLink);
+
 /* Adapted from the 8B Murmur template (MIT). */
 if (matchMedia('(prefers-reduced-motion: no-preference)').matches && CSS.supports('animation-timeline: view()')) document.documentElement.setAttribute('data-8b-live', '');
 

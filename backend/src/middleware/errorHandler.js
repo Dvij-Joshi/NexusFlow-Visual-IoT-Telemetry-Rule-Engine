@@ -1,8 +1,16 @@
 /**
- * Centralized error handling middleware
+ * Centralized Express error handling middleware.
+ * Normalizes Mongoose validation, duplicate key, and cast errors into
+ * consistent JSON responses with appropriate HTTP status codes.
+ *
+ * @param {Error} err - Thrown or forwarded error instance
+ * @param {import('express').Request} req - Express request object
+ * @param {import('express').Response} res - Express response object
+ * @param {import('express').NextFunction} _next - Express next callback
  */
 const errorHandler = (err, req, res, _next) => {
-  console.error(`[ErrorHandler] ${err.message}`);
+  const routeContext = req ? `${req.method} ${req.originalUrl}` : 'unknown';
+  console.error(`[ErrorHandler] (${routeContext}) ${err.message}`);
 
   // Mongoose validation error
   if (err.name === 'ValidationError') {
@@ -33,7 +41,7 @@ const errorHandler = (err, req, res, _next) => {
 
   return res.status(err.statusCode || 500).json({
     success: false,
-    error: err.message || 'Internal Server Error',
+    error: 'Request could not be completed.',
   });
 };
 

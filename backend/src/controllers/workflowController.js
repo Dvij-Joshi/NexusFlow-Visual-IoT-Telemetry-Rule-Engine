@@ -14,6 +14,7 @@ const createWorkflow = async (req, res) => {
     }
 
     const workflow = await Workflow.create({
+      factoryId:req.factoryId,
       name,
       description,
       nodes: nodes || [],
@@ -41,7 +42,7 @@ const createWorkflow = async (req, res) => {
  */
 const getAllWorkflows = async (req, res) => {
   try {
-    const workflows = await Workflow.find().sort({ updatedAt: -1 });
+    const workflows = await Workflow.find({factoryId:req.factoryId}).sort({ updatedAt: -1 });
     return res.status(200).json({
       success: true,
       count: workflows.length,
@@ -62,7 +63,7 @@ const getWorkflowById = async (req, res) => {
       return res.status(404).json({ error: 'Workflow not found' });
     }
 
-    const workflow = await Workflow.findById(req.params.id);
+    const workflow = await Workflow.findOne({_id:req.params.id,factoryId:req.factoryId});
     if (!workflow) {
       return res.status(404).json({ error: 'Workflow not found' });
     }
@@ -87,8 +88,8 @@ const updateWorkflow = async (req, res) => {
       return res.status(404).json({ error: 'Workflow not found' });
     }
 
-    const workflow = await Workflow.findByIdAndUpdate(
-      req.params.id,
+    const workflow = await Workflow.findOneAndUpdate(
+      {_id:req.params.id,factoryId:req.factoryId},
       { name, description, nodes, edges, isActive },
       { new: true, runValidators: true }
     );
@@ -123,7 +124,7 @@ const deleteWorkflow = async (req, res) => {
       return res.status(404).json({ error: 'Workflow not found' });
     }
 
-    const workflow = await Workflow.findByIdAndDelete(req.params.id);
+    const workflow = await Workflow.findOneAndDelete({_id:req.params.id,factoryId:req.factoryId});
     if (!workflow) {
       return res.status(404).json({ error: 'Workflow not found' });
     }

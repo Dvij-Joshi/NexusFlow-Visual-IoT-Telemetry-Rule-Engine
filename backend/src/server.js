@@ -16,7 +16,10 @@ const errorHandler = require('./middleware/errorHandler');
 const Workflow = require('./models/Workflow');
 const streamCompiler = require('./compiler/streamCompiler');
 
+const auth=require('./services/auth');
 const app = express();
+app.disable('x-powered-by');
+app.use((req,res,next)=>{res.set({'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Cache-Control':'no-store'});next();});
 const server = http.createServer(app);
 
 const PORT = process.env.PORT || 5000;
@@ -25,15 +28,19 @@ const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
 // Middleware
 app.use(
   cors({
-    origin: [CLIENT_URL, 'http://localhost:5173', 'http://127.0.0.1:5173'],
+    origin: (origin,cb)=>cb(null,auth.allowedOrigin(origin)),
     credentials: true,
   })
 );
+app.use('/api',auth.protectWrites);
+app.use('/api/auth',express.json({limit:'4kb'}));
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 // Initialize WebSocket server
-initSocketServer(server, CLIENT_URL);
+const io=initSocketServer(server, CLIENT_URL);
+app.use('/api/auth',auth.authRouter(id=>io.in('session:'+id).disconnectSockets(true)));
+app.use('/api',auth.guard);
 
 // Base Health Check
 app.get('/api/health', (req, res) => {
@@ -44,7 +51,7 @@ app.get('/api/health', (req, res) => {
     service: 'NexusFlow Engine',
     database: isDbReady ? 'Connected' : 'Disconnected',
     timestamp: new Date().toISOString(),
-    activeWorkflows: streamCompiler.activePipelines.size,
+    activeWorkflows: [...streamCompiler.activePipelines.values()].filter(p=>p.workflow.factoryId===req.factoryId).length,
   });
 });
 
@@ -62,11 +69,17 @@ const startServer = async () => {
   try {
     // 1. Connect Database (with automatic local fallback)
     const dbConn = await connectDB();
+    if (auth?.models) {
+      await Promise.all(auth.models.map((model) => model.init()));
+    }
 
-    // 2. Load active workflows and compile RxJS streams if connected
+    // 2. Load active workflows and compile RxJS streams
     if (dbConn) {
       try {
-        const activeWorkflows = await Workflow.find({ isActive: true });
+        const activeWorkflows = await Workflow.find({
+          isActive: true,
+          $or: [{ factoryId: { $type: 'string' } }, { factoryId: { $exists: false } }],
+        });
         console.log(`[Bootstrap] Compiling ${activeWorkflows.length} active workflow(s)...`);
         for (const wf of activeWorkflows) {
           if (wf.nodes && wf.nodes.length > 0) {

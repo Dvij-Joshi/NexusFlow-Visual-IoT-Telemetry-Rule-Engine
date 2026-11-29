@@ -11,7 +11,7 @@ const ingestTelemetry = async (req, res) => {
       return res.status(400).json({ error: 'deviceId is required' });
     }
 
-    const result = await ingestionService.ingestSingle(req.body);
+    const result = await ingestionService.ingestSingle(req.body,req.factoryId);
     return res.status(201).json({
       success: true,
       message: 'Telemetry ingested successfully',
@@ -33,7 +33,7 @@ const ingestBatchTelemetry = async (req, res) => {
       return res.status(400).json({ error: 'batch array is required' });
     }
 
-    const result = await ingestionService.ingestBatch(batch);
+    const result = await ingestionService.ingestBatch(batch,req.factoryId);
     return res.status(201).json({
       success: true,
       message: `Batch of ${result.count} readings ingested successfully`,
@@ -53,7 +53,8 @@ const getRecentTelemetry = async (req, res) => {
     const { deviceId } = req.params;
     const limit = parseInt(req.query.limit, 10) || 50;
 
-    const query = deviceId ? { deviceId } : {};
+    const query = {factoryId:req.factoryId};
+    if(deviceId)query.deviceId=deviceId;
     const readings = await Telemetry.find(query)
       .sort({ timestamp: -1 })
       .limit(limit);
@@ -79,7 +80,7 @@ const getLatestTelemetry = async (req, res) => {
       return res.status(400).json({ success: false, error: 'deviceId is required' });
     }
 
-    const reading = await Telemetry.findOne({ deviceId }).sort({ timestamp: -1 });
+    const reading = await Telemetry.findOne({ factoryId:req.factoryId,deviceId }).sort({ timestamp: -1 });
     if (!reading) {
       return res.status(404).json({
         success: false,
@@ -106,7 +107,7 @@ const getTelemetryHistory = async (req, res) => {
       return res.status(400).json({ success: false, error: 'deviceId is required' });
     }
 
-    const filter = { deviceId };
+    const filter = { factoryId:req.factoryId,deviceId };
     if (start || end) {
       filter.timestamp = {};
       if (start) filter.timestamp.$gte = new Date(start);
@@ -146,7 +147,7 @@ const getTelemetryStats = async (req, res) => {
       return res.status(400).json({ success: false, error: 'deviceId is required' });
     }
 
-    const match = { deviceId };
+    const match = { factoryId:req.factoryId,deviceId };
     if (start || end) {
       match.timestamp = {};
       if (start) match.timestamp.$gte = new Date(start);
