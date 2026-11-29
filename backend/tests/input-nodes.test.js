@@ -6,6 +6,13 @@ function run(type,config,input=rx.EMPTY,context=ctx) {
   return def.compile(input,{...def.defaults,...config},context);
 }
 afterEach(()=>jest.useRealTimers());
+test('MQTT subscriber parses nested JSON and tears down',()=>{
+  const release=jest.fn(),off=jest.fn(),value=jest.fn();
+  const mqtt=()=>({release,state:()=>()=>{},subscribe:(_,__,receive)=>{receive('factory/pump/temp','{"reading":{"v":8}}');return off;}});
+  const sub=run('mqtt-subscriber',{parseAs:'json',valuePath:'reading.v'},rx.EMPTY,{...ctx,mqtt}).subscribe(value);
+  expect(value).toHaveBeenCalledWith(expect.objectContaining({deviceId:'pump',value:8}));
+  sub.unsubscribe();expect(off).toHaveBeenCalled();expect(release).toHaveBeenCalled();
+});
 test('DHT22 splits an upstream JSON reading by metric and unit',()=>{
   const values=[];
   run('dht22',{mode:'from-topic'},rx.of({deviceId:'D',ts:1,value:{temperature:19,humidity:40}})).subscribe(x=>values.push([x.metric,x.value,x.unit]));

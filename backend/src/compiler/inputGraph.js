@@ -17,7 +17,8 @@ function compileInputs(parsed, ingress, base) {
       const config = {...def?.defaults,...node.data};
       const broadcast = (type, fields) => getIO()?.to('factory:'+base.factoryId).emit(type,
         {...fields,type,graphId:base.workflowId,nodeId:node.id});
-      const ctx = {...base,rx,broadcast,spike:device=>spikes.get(JSON.stringify([base.factoryId,device]))?.magnitude || 0};
+      const ctx = {...base,rx,broadcast,mqtt:url=>require('../services/mqttPool').acquire(url,base.factoryId),
+        spike:device=>spikes.get(JSON.stringify([base.factoryId,device]))?.magnitude || 0};
       const parents = node.incoming.map(edge=>{
         const source = streams.get(edge.sourceId);
         const parent = resolveNode(parsed.nodeMap.get(edge.sourceId).type);
