@@ -2,6 +2,11 @@
 
 Read `context.md` at the repository root before starting work and before any Git pull. These instructions apply throughout this repository.
 
+## Model delegation
+
+- GPT-6.2 Astra with medium reasoning leads each task, handles complex work, and owns final review and verification.
+- Delegate simple, scoped work to GPT-6.2 Sol with medium reasoning when appropriate. Give each subagent an independent assignment so work can proceed in parallel without overlapping edits.
+
 ## Before pulling
 
 1. Read the current `context.md` and inspect `git status --short` and the current branch.

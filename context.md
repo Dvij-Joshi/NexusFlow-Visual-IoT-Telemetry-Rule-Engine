@@ -122,6 +122,10 @@ Backend integration tests require MongoDB. The authentication integration test u
 
 ## Change record
 
+### 2026-11-29 — Agent responsibilities
+
+The project owner selected GPT-6.2 Astra with medium reasoning to lead tasks and GPT-6.2 Sol with medium reasoning for routine assignments. See `AGENTS.md` for delegation and review responsibilities.
+
 ### 2026-11-29 — Shared node contract
 
 - Root `nodes/` defines node metadata, payload and socket types, and the four existing RxJS operators. The compiler resolves saved types through the registry. FlowCanvas and FactoryEquipment consume its renderer keys and labels through the Vite alias. See `docs/NODE_CONTRACT.md` for extension steps.
