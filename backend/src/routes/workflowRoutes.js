@@ -10,6 +10,7 @@ const {
   getWorkflowById,
   updateWorkflow,
   deleteWorkflow,
+  testWorkflowNode,
 } = require('../controllers/workflowController');
 
 // List all workflows for the active factory
@@ -22,5 +23,6 @@ router.post('/', createWorkflow);
 router.get('/:id', getWorkflowById);
 router.put('/:id', updateWorkflow);
 router.delete('/:id', deleteWorkflow);
+router.post('/:id/nodes/:nodeId/test', testWorkflowNode);
 
 module.exports = router;

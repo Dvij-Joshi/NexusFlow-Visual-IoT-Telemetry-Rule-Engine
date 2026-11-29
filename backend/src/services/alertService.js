@@ -71,6 +71,8 @@ class AlertService {
       factoryId:alertPayload.factoryId,
       alertId,
       workflowId: alertPayload.workflowId || null,
+      ...(alertPayload.nodeId && { nodeId: alertPayload.nodeId }),
+      ...(alertPayload.ruleName && { ruleName: alertPayload.ruleName }),
       deviceId: alertPayload.deviceId || 'UNKNOWN',
       alertType: alertPayload.alertType || 'threshold',
       message: alertPayload.message || 'Alert condition triggered',

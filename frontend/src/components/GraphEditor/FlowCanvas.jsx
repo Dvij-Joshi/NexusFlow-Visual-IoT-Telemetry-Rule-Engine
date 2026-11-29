@@ -19,6 +19,7 @@ import WorkflowToolbar from './WorkflowToolbar';
 import JsonExportModal from './JsonExportModal';
 import { useWorkflowState } from '../../hooks/useWorkflowState';
 import { createWorkflow, updateWorkflow, getWorkflows } from '../../services/api';
+import { socket } from '../../services/socket';
 import { getWorkflowTemplateById } from '../../utils/workflowTemplates';
 
 function FlowCanvasInner({ account, monitor, onTestFeed, onNotify, onActiveWorkflowsUpdated, onRegisterSaveHandler }) {
@@ -59,6 +60,39 @@ function FlowCanvasInner({ account, monitor, onTestFeed, onNotify, onActiveWorkf
   const [isExportOpen, setIsExportOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [savedWorkflows, setSavedWorkflows] = useState([]);
+  const [nodeStates, setNodeStates] = useState({});
+  const [edgePulses, setEdgePulses] = useState({});
+  const [deployment, setDeployment] = useState(0);
+  const [layoutVersion, setLayoutVersion] = useState(0);
+
+  useEffect(() => {
+    setNodeStates({});
+    setEdgePulses({});
+    onActiveWorkflowsUpdated?.(workflowId);
+    if (!workflowId) return;
+    const onState = message => {
+      if (message.workflowId === workflowId) {
+        setNodeStates(states => ({ ...states, [message.nodeId]: message }));
+      }
+    };
+    const onPulse = message => {
+      if (message.workflowId === workflowId) {
+        setEdgePulses(pulses => ({ ...pulses, [message.edgeId]: { receivedAt: Date.now() } }));
+      }
+    };
+    socket.on('node-state', onState);
+    socket.on('edge-pulse', onPulse);
+    return () => {
+      socket.off('node-state', onState);
+      socket.off('edge-pulse', onPulse);
+    };
+  }, [workflowId, deployment, onActiveWorkflowsUpdated]);
+
+  useEffect(() => {
+    if (!layoutVersion) return;
+    const timer = setTimeout(() => fitView(), 100);
+    return () => clearTimeout(timer);
+  }, [layoutVersion, fitView]);
 
   // Fetch saved workflows from MongoDB
   const fetchSavedWorkflows = useCallback(() => {
@@ -81,7 +115,7 @@ function FlowCanvasInner({ account, monitor, onTestFeed, onNotify, onActiveWorkf
         }
       })
       .catch(() => {});
-  }, [workflowId, loadWorkflow]);
+  }, [workflowId, loadWorkflow, account]);
 
   useEffect(() => {
     fetchSavedWorkflows();
@@ -225,11 +259,8 @@ function FlowCanvasInner({ account, monitor, onTestFeed, onNotify, onActiveWorkf
 
         const savedId = res.data?.data?._id || workflowId;
         markSaved(savedId);
+        setDeployment(version => version + 1);
         fetchSavedWorkflows();
-
-        if (onActiveWorkflowsUpdated) {
-          onActiveWorkflowsUpdated();
-        }
 
         if (onNotify && !silent) {
           onNotify('success', `Circuit deployed & saved to MongoDB! (ID: ${savedId})`);
@@ -255,7 +286,6 @@ function FlowCanvasInner({ account, monitor, onTestFeed, onNotify, onActiveWorkf
       workflowId,
       markSaved,
       fetchSavedWorkflows,
-      onActiveWorkflowsUpdated,
       onNotify,
     ]
   );
@@ -274,6 +304,7 @@ function FlowCanvasInner({ account, monitor, onTestFeed, onNotify, onActiveWorkf
     const targetWf = savedWorkflows.find((w) => w._id === selectedId);
     if (targetWf) {
       loadWorkflow(targetWf);
+      setLayoutVersion(version => version + 1);
       if (onNotify) {
         onNotify('success', `Loaded circuit: "${targetWf.name}"`);
       }
@@ -284,6 +315,7 @@ function FlowCanvasInner({ account, monitor, onTestFeed, onNotify, onActiveWorkf
     const template = getWorkflowTemplateById(templateId);
     if (template) {
       loadWorkflow(template);
+      setLayoutVersion(version => version + 1);
       if (onNotify) {
         onNotify('success', `Loaded template: "${template.name}"`);
       }
@@ -291,16 +323,29 @@ function FlowCanvasInner({ account, monitor, onTestFeed, onNotify, onActiveWorkf
   };
 
   const [trace, setTrace] = useState(null);
-  const visibleNodes = useMemo(() => nodes.map(node => ({
-    ...node, data: { ...node.data, graphId:workflowId, ...(trace && {plant:trace.plant,testReading:trace[node.id] || 'Waiting for signal'}) },
-  })), [nodes, trace, workflowId]);
+  const visibleNodes = useMemo(() => nodes.map(node => {
+    const liveState = nodeStates[node.id];
+    const liveReading = liveState?.value;
+    const testReading = trace ? trace[node.id] || 'Waiting for signal'
+      : liveReading === undefined ? undefined : `Live · ${liveReading}`;
+    return {
+      ...node,
+      data: {
+        ...node.data,
+        graphId: workflowId,
+        ...(liveState && { liveState }),
+        ...(trace && { plant: trace.plant }),
+        ...(testReading !== undefined && { testReading }),
+      },
+    };
+  }), [nodes, trace, nodeStates, workflowId]);
 
   // Keep existing saved layouts inside the yard, including older vertical circuits.
   const yard = useMemo(() => {
     const xs = nodes.map(n => n.position.x), ys = nodes.map(n => n.position.y);
     return [[Math.min(-210,...xs.map(x=>x-90)),Math.min(-220,...ys.map(y=>y-90))],
       [Math.max(1390,...xs.map(x=>x+400)),Math.max(620,...ys.map(y=>y+300))]];
-  }, [workflowId]); // fixed while the user moves equipment
+  }, [workflowId, layoutVersion]); // fixed while the user moves equipment
   const hasSelection = Boolean(selectedNodeId || selectedEdgeId);
 
   return (
@@ -350,7 +395,8 @@ function FlowCanvasInner({ account, monitor, onTestFeed, onNotify, onActiveWorkf
             snapGrid={[20, 20]}
             nodes={visibleNodes}
             edgeTypes={edgeTypes}
-            edges={edges.map(edge => ({ ...edge, type: "conveyor", animated: false, data: { ...edge.data, moving: Boolean(trace?.[edge.target]) } }))}
+            edges={edges.map(edge => ({ ...edge, type: "conveyor", animated: false,
+              data: { ...edge.data, moving: Boolean(trace?.[edge.target]), pulse: edgePulses[edge.id] } }))}
             onNodesChange={onNodesChange}
             onEdgesChange={onEdgesChange}
             onConnect={monitor ? undefined : onConnect}
@@ -399,6 +445,8 @@ function FlowCanvasInner({ account, monitor, onTestFeed, onNotify, onActiveWorkf
         {!monitor && selectedNode && (
           <NodeConfigPanel
             node={selectedNode}
+            workflowId={workflowId}
+            isDirty={isDirty}
             onUpdate={updateNodeData}
             onDelete={deleteNode}
             onClose={() => setSelectedNodeId(null)}

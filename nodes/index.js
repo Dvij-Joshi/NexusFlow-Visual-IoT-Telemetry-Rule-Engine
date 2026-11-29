@@ -28,6 +28,13 @@ const definitions = [
   require('./protocol/mock-opc-ua'),
   require('./protocol/esp32-gateway'),
   require('./protocol/raspberry-pi-gateway'),
+  require('./processor/gearbox'),
+  require('./processor/payload-parser'),
+  require('./logic/and-or-gate'),
+  require('./logic/relief-valve'),
+  require('./actuator/relay'),
+  require('./output/notification-dispatcher'),
+  require('./display/pressure-gauge'),
 ];
 
 const byType = new Map(definitions.map(node => [node.type, node]));

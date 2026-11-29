@@ -1,9 +1,6 @@
 # Adding a node
 
-Add a compile function to `nodes/operators.js` and register its persisted type in
-`nodes/index.js`. Each call receives the upstream observable, saved node data,
-and compiler context. Allocate state inside the call so workflows stay isolated.
-The compiler currently chains nodes in topological order and uses only `compile`.
+Add new definitions in nodes/<category>/<type>.js and append each to the registry in nodes/index.js. Keep legacy definitions in their existing order. The compiler routes each edge to its target port. A regular compile function receives the upstream observable, saved node data and context. A multi-input function receives connections with targetHandle and stream$ instead of one observable. Allocate timers and mutable state per subscription and release them on teardown.
 
 Declare the input/output handle IDs, configuration keys, and canvas component
 key described in `nodes/contract.js`. The existing machines share PlantMachine.

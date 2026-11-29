@@ -18,7 +18,7 @@ const deviceSchema = new mongoose.Schema(
     deviceType: {
       type: String,
       required: [true, 'deviceType is required'],
-      enum: ['temperature', 'pressure', 'vibration', 'humidity', 'multi'],
+      enum: ['temperature', 'pressure', 'vibration', 'humidity', 'multi', 'relay'],
       default: 'temperature',
     },
     location: {
@@ -40,6 +40,7 @@ const deviceSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    relayOn: Boolean,
   },
   {
     timestamps: true,

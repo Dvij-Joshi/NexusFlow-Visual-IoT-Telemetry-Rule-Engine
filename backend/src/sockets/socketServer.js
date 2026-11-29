@@ -62,6 +62,7 @@ const getIO = () => {
 const broadcastTelemetry = (telemetryData) => {
   if (!io) return;
   // Broadcast to global telemetry channel
+  broadcastGraphEvent(telemetryData.factoryId, 'telemetry', telemetryData);
   io.to('factory:'+telemetryData.factoryId).emit('telemetry:data', telemetryData);
 
   // Broadcast to device-specific room if deviceId exists
@@ -72,10 +73,16 @@ const broadcastTelemetry = (telemetryData) => {
 
 const broadcastAlert = (alertData) => {
   if (!io) return;
+  broadcastGraphEvent(alertData.factoryId, 'alert', alertData.toObject?.() || alertData);
   io.to('factory:'+alertData.factoryId).emit('telemetry:alert', alertData);
 };
 
+function broadcastGraphEvent(factoryId, type, data) {
+  if (io && factoryId) io.to('factory:'+factoryId).emit(type, { ...data, type });
+}
+
 module.exports = {
+  broadcastGraphEvent,
   initSocketServer,
   getIO,
   broadcastTelemetry,
