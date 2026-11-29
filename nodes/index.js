@@ -18,6 +18,7 @@ const definitions = [
   define('alert', 'sink', 'Action', 'Alarm tower', 'Alert beacon', ['message', 'severity']),
   require('./source/simulated-sensor'),
   require('./source/phone-sensor-bridge'),
+  require('./sensor/dht22'),
 ];
 
 const byType = new Map(definitions.map(node => [node.type, node]));

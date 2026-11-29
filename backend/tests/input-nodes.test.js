@@ -6,6 +6,11 @@ function run(type,config,input=rx.EMPTY,context=ctx) {
   return def.compile(input,{...def.defaults,...config},context);
 }
 afterEach(()=>jest.useRealTimers());
+test('DHT22 splits an upstream JSON reading by metric and unit',()=>{
+  const values=[];
+  run('dht22',{mode:'from-topic'},rx.of({deviceId:'D',ts:1,value:{temperature:19,humidity:40}})).subscribe(x=>values.push([x.metric,x.value,x.unit]));
+  expect(values).toEqual([['temperature',19,'°C'],['humidity',40,'%']]);
+});
 test('phone bridge accepts vibration for its device only',()=>{
   const p={deviceId:'PHONE_01',metric:'vibration',value:3};
   const values=[];

@@ -122,6 +122,10 @@ Backend integration tests require MongoDB. The authentication integration test u
 
 ## Change record
 
+### feat: add dual output DHT22 probe
+
+- DHT22 supports simulated and upstream readings and separate temperature/humidity handle IDs. Jest verified splitting an upstream object and both units.
+
 ### feat: stream phone motion into factory graphs
 
 - Added the phone page, Vite proxy, node and tunnel instructions. Jest verified device/metric filtering. Physical phone permissions require a handset.
