@@ -122,6 +122,10 @@ Backend integration tests require MongoDB. The authentication integration test u
 
 ## Change record
 
+### feat: stream phone motion into factory graphs
+
+- Added the phone page, Vite proxy, node and tunnel instructions. Jest verified device/metric filtering. Physical phone permissions require a handset.
+
 ### feat: deploy simulated sensor sources
 
 - Added the simulator, per-factory anomaly endpoint, edge-aware input graph execution, registry-driven input palette, inspector and live machine display. Jest verified spike application and timer teardown.

@@ -17,6 +17,7 @@ const definitions = [
   define('threshold', 'processor', 'Condition', 'Trip valve', 'Threshold switch', ['field', 'operator', 'value']),
   define('alert', 'sink', 'Action', 'Alarm tower', 'Alert beacon', ['message', 'severity']),
   require('./source/simulated-sensor'),
+  require('./source/phone-sensor-bridge'),
 ];
 
 const byType = new Map(definitions.map(node => [node.type, node]));

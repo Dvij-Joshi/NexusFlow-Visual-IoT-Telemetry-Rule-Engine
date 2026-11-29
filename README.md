@@ -805,6 +805,13 @@ port 27017, Mosquitto on 1883 (MQTT) and 9001 (MQTT over WebSockets). The
 development broker allows anonymous connections on these loopback ports.
 Run `docker compose down` to stop the services. The Mongo volume persists.
 
+For the phone bridge, run the studio and backend, then `ngrok http 5173`.
+Set backend `CLIENT_URL` to the exact HTTPS tunnel origin and restart the backend.
+Allow the tunnel hostname in Vite via `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS`
+when starting Vite. On the phone, sign in at that origin's `/studio/`, open
+`/phone`, enter the deployed bridge's device ID, tap Start streaming and grant
+motion permission. Tap Stop to disconnect.
+
 Send a metric with an account ingestion key to `POST /api/ingest`, or send an
 `ingest` event with the same payload over an authenticated Socket.IO session.
 Use fields `deviceId`, `metric`, `value`, optional `unit`, and optional epoch-ms

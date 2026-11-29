@@ -1,0 +1,31 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>NexusFlow phone sensor</title><h1>Phone accelerometer</h1>
+<p><a href="/studio/">Sign in to your factory</a>, then return here to stream acceleration.</p>
+<label>Device ID <input id="device" value="PHONE_01" maxlength="128"></label>
+<button id="start">Start streaming</button><button id="stop" disabled>Stop</button><output id="status" aria-live="polite">Idle</output>
+<script src="/socket.io/socket.io.js"></script><script>
+const socket=io({autoConnect:false,transports:['websocket']});
+const statusText=document.querySelector('#status');
+let last=0;
+function motion(e){
+  const a=e.acceleration || e.accelerationIncludingGravity;
+  if(!a || ![a.x,a.y,a.z].every(Number.isFinite) || !socket.connected || Date.now()-last<100)return;
+  last=Date.now();
+  const value=Math.hypot(a.x,a.y,a.z);
+  socket.volatile.emit('ingest',{deviceId:device.value,metric:'vibration',value,unit:'m/s²',ts:last},ack=>{
+    statusText.textContent=ack.ok?value.toFixed(2)+' m/s²':ack.error;
+  });
+}
+function finish(){window.removeEventListener('devicemotion',motion);socket.disconnect();start.disabled=false;stop.disabled=true;}
+start.onclick=async()=>{
+  try{
+    if(!window.isSecureContext || !window.DeviceMotionEvent)throw Error('Motion requires HTTPS and a supported phone.');
+    if(DeviceMotionEvent.requestPermission && await DeviceMotionEvent.requestPermission()!=='granted')throw Error('Motion permission denied.');
+    start.disabled=true;stop.disabled=false;statusText.textContent='Connecting';socket.connect();
+    window.addEventListener('devicemotion',motion);
+  }catch(err){finish();statusText.textContent=err.message;}
+};
+socket.on('connect_error',err=>{finish();statusText.textContent=err.message;});
+stop.onclick=()=>{finish();statusText.textContent='Stopped';};
+window.addEventListener('pagehide',finish);
+</script></html>

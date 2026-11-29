@@ -6,6 +6,12 @@ function run(type,config,input=rx.EMPTY,context=ctx) {
   return def.compile(input,{...def.defaults,...config},context);
 }
 afterEach(()=>jest.useRealTimers());
+test('phone bridge accepts vibration for its device only',()=>{
+  const p={deviceId:'PHONE_01',metric:'vibration',value:3};
+  const values=[];
+  run('phone-sensor-bridge',{},rx.of(p,{...p,metric:'temperature'},{...p,deviceId:'other'})).subscribe(x=>values.push(x));
+  expect(values).toEqual([p]);
+});
 test('constant simulator applies spike and stops on unsubscribe',()=>{
   jest.useFakeTimers();
   const values=[];

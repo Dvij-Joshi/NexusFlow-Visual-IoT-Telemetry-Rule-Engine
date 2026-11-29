@@ -57,6 +57,7 @@ app.get('/api/health', (req, res) => {
 });
 
 // API Routes
+app.get('/phone', (_req,res)=>res.sendFile(require('path').resolve(__dirname,'../public/phone.html')));
 app.post('/api/sim/:deviceId/anomaly', (req,res)=>{
   const {magnitude,durationMs}=req.body || {};
   if(!Number.isFinite(magnitude)||!Number.isInteger(durationMs)||durationMs<1||durationMs>2147483647)
