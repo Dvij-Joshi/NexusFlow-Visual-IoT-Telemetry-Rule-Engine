@@ -37,7 +37,7 @@ function allowedOrigin(origin) {
   return Boolean(origin && (origin===configured || (!production && /^http:\/\/(localhost|127\.0\.0\.1):(5173|4182)$/.test(origin))));
 }
 function ingestion(req) {
-  return req.method==='POST' && /^\/telemetry(?:\/ingest|\/batch)?\/?$/.test(req.path) &&
+  return req.method==='POST' && /^\/(?:ingest|telemetry(?:\/ingest|\/batch)?)\/?$/.test(req.path) &&
     /^Bearer [a-f0-9]{64}$/.test(req.get('authorization')||'');
 }
 function protectWrites(req,res,next) {

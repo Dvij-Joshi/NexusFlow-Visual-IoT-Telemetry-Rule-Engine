@@ -28,6 +28,14 @@ const initSocketServer = (httpServer, clientUrl = 'http://localhost:5173') => {
     socket.join('session:'+session._id);
     const expiry=setTimeout(()=>socket.disconnect(true),Math.max(0,new Date(session.expires)-Date.now()));
     socket.once('disconnect',()=>clearTimeout(expiry));
+    socket.on('ingest', async (payload, ack) => {
+      try {
+        await require('../services/metricIngest').ingest(payload, session.factoryId);
+        if (typeof ack === 'function') ack({ok:true});
+      } catch (err) {
+        if (typeof ack === 'function') ack({ok:false,error:err.status ? err.message : 'Storage unavailable'});
+      }
+    });
     // Allow clients to subscribe to specific device telemetry
     socket.on('subscribe_device', (deviceId) => {
       socket.join(`device:${session.factoryId}:${deviceId}`);

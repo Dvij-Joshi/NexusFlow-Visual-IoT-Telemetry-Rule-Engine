@@ -122,6 +122,11 @@ Backend integration tests require MongoDB. The authentication integration test u
 
 ## Change record
 
+### 2026-11-29 — Input infrastructure
+
+- Added loopback Mongo/Mosquitto Compose services, idempotent metric collection setup, bounded batched writes, authenticated HTTP and Socket.IO metric ingestion. Existing field-based readings use private_telemetry. Metric documents use telemetry with BSON Date ts and device/metric meta. Payload values now support text, boolean and JSON.
+- The local storage benchmark wrote 50,000 documents per collection and measured 46,987 time-series writes/s. See docs/benchmark.md for scope and results. Compose was not run (Docker CLI unavailable).
+
 ### 2026-11-29 — Shared node contract
 
 - Root `nodes/` defines node metadata, payload and socket types, and the four existing RxJS operators. The compiler resolves saved types through the registry. FlowCanvas and FactoryEquipment consume its renderer keys and labels through the Vite alias. See `docs/NODE_CONTRACT.md` for extension steps.

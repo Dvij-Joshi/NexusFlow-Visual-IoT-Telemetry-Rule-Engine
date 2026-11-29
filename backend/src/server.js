@@ -7,6 +7,7 @@ const dotenv = require('dotenv');
 dotenv.config();
 
 const connectDB = require('./config/database');
+const { ensureMetricCollection } = require('./services/metricCollection');
 const { initSocketServer } = require('./sockets/socketServer');
 const telemetryRoutes = require('./routes/telemetryRoutes');
 const workflowRoutes = require('./routes/workflowRoutes');
@@ -56,6 +57,12 @@ app.get('/api/health', (req, res) => {
 });
 
 // API Routes
+app.post('/api/ingest', async (req,res) => {
+  try {
+    await require('./services/metricIngest').ingest(req.body, req.factoryId);
+    res.sendStatus(201);
+  } catch (err) { res.status(err.status || 503).json({error:err.status ? err.message : 'Storage unavailable'}); }
+});
 app.use('/api/devices', deviceRoutes);
 app.use('/api/telemetry', telemetryRoutes);
 app.use('/api/workflows', workflowRoutes);
@@ -69,6 +76,7 @@ const startServer = async () => {
   try {
     // 1. Connect Database (with automatic local fallback)
     const dbConn = await connectDB();
+    if (dbConn) await ensureMetricCollection(dbConn.connection.db);
     if (auth?.models) {
       await Promise.all(auth.models.map((model) => model.init()));
     }

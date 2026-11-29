@@ -798,3 +798,14 @@ For deployment, serve the website and API over HTTPS, set `NODE_ENV=production` 
 - **Backend tests:** `npm --prefix backend test`
 - **Frontend tests:** `npm --prefix frontend test`
 - **Frontend production build:** `npm --prefix frontend run build`
+# Local input services
+
+Run `docker compose up -d` from the repository root. MongoDB listens on localhost
+port 27017, Mosquitto on 1883 (MQTT) and 9001 (MQTT over WebSockets). The
+development broker allows anonymous connections on these loopback ports.
+Run `docker compose down` to stop the services. The Mongo volume persists.
+
+Send a metric with an account ingestion key to `POST /api/ingest`, or send an
+`ingest` event with the same payload over an authenticated Socket.IO session.
+Use fields `deviceId`, `metric`, `value`, optional `unit`, and optional epoch-ms
+`ts`. A successful response acknowledges storage. See [benchmark](docs/benchmark.md).

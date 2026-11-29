@@ -1,5 +1,5 @@
 /**
- * @typedef {{deviceId: string, metric: string, value: number, unit?: string,
+ * @typedef {{deviceId: string, metric: string, value: number|string|boolean|object, unit?: string,
  *   ts: string|number, meta?: Record<string, unknown>}} Payload
  * @typedef {'telemetry'|'edge-pulse'|'node-state'|'alert'|'device-status'} WebSocketMessageType
  *
