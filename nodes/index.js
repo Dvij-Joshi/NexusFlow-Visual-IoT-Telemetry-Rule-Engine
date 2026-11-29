@@ -22,6 +22,7 @@ const definitions = [
   require('./logic/relief-valve'),
   require('./actuator/relay'),
   require('./output/notification-dispatcher'),
+  require('./display/pressure-gauge'),
 ];
 
 const byType = new Map(definitions.map(node => [node.type, node]));
