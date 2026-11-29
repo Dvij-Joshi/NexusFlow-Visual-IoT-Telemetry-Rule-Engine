@@ -4,14 +4,16 @@
   "6": "telemetryRoutes.js",
   "7": "Telemetry APIs",
   "10": "NexusFlow Database Schema",
-  "11": "NexusFlow Database Setup Guide",
+  "11": "FlowCanvas.jsx",
   "12": "useWorkflowState.js",
   "13": "mockGenerator.js",
   "14": "seed.js",
   "15": "server.js",
   "16": "e2e-pipeline.test.js",
   "17": "deviceRoutes.js",
-  "18": "mongoose",
+  "18": "auth.js",
   "19": "alertRoutes.js",
-  "20": "Workflow.js"
+  "20": "Workflow.js",
+  "21": "NexusFlow",
+  "22": "PlantMachine.jsx"
 }
