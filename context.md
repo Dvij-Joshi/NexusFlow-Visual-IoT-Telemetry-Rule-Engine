@@ -122,6 +122,10 @@ Backend integration tests require MongoDB. The authentication integration test u
 
 ## Change record
 
+### HTTP intake
+
+- Added named server-configured JSON feeds and a cancellable polling source in nodes/source/http-source.js. The compiler provides readFeed. The compile test covers JSON extraction and unsubscribe cancellation.
+
 ### feat: add slick animations to factory access and mode transitions
 
 - Added smooth entrance animations to the Factory Access studio page (`/studio/`): cinematic background zoom (`access-photo-zoom`), shell entrance (`access-shell-in`), brand slide-down (`access-slide-down`), golden rule expansion (`access-rule-expand`), and staggered form element reveals (`access-fade-up`).

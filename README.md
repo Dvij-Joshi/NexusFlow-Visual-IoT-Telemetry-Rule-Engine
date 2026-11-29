@@ -800,6 +800,12 @@ For deployment, serve the website and API over HTTPS, set `NODE_ENV=production` 
 - **Frontend production build:** `npm --prefix frontend run build`
 # Local input services
 
+To deploy HTTP intake, (1) set `HTTP_SOURCE_FEEDS` on the backend to a JSON map
+such as `{"default":"http://localhost:8080/reading"}` and restart it, (2) drag
+HTTP intake onto the canvas and choose the feed name, (3) save and deploy to
+view the polled value. Configure feeds whose readings may be shared across
+factories. Each feed returns JSON, optionally wrapped in a `value` property.
+
 Run `docker compose up -d` from the repository root. MongoDB listens on localhost
 port 27017, Mosquitto on 1883 (MQTT) and 9001 (MQTT over WebSockets). The
 development broker allows anonymous connections on these loopback ports.
