@@ -122,6 +122,18 @@ Backend integration tests require MongoDB. The authentication integration test u
 
 ## Change record
 
+### feat: add slick animations to factory access and mode transitions
+
+- Added smooth entrance animations to the Factory Access studio page (`/studio/`): cinematic background zoom (`access-photo-zoom`), shell entrance (`access-shell-in`), brand slide-down (`access-slide-down`), golden rule expansion (`access-rule-expand`), and staggered form element reveals (`access-fade-up`).
+- Added animated segmented control with sliding pill indicator (`access-mode-indicator`) transitioning smoothly between Sign in and Register using cubic-bezier motion curves (`cubic-bezier(0.2, 0.7, 0.2, 1)`).
+- Added smooth collapsible container using GPU-accelerated CSS Grid (`grid-template-rows: 0fr` to `1fr`) for the Confirm Password field and password helper note.
+- Added heading crossfade swap (`access-heading-swap`) and submit button label swap with liquid fill sweep hover effect (`access-submit::before`).
+- Verification: Frontend production build succeeded (`npm --prefix frontend run build`), all 17 frontend unit tests passed, all 43 backend tests passed (API, E2E, Input Nodes), and automated headless Playwright verification captured visual confirmation of both Sign in and Register states with clean transitions.
+
+### feat: add configurable sensor presets
+
+- Added the generic sensor, seven preset ranges, units and plate icons. Jest verified PIR values and timer teardown.
+
 ### test: exercise input nodes through deployment and canvas
 
 - Added real HTTP/WebSocket/Mongo/MQTT deployment coverage and Edge canvas checks. All six required node compile tests, the real integration, all 17 frontend tests, production build and per-node drag/edit/export/save checks passed. MQTT broker integration uses Aedes. Also fixed MQTT cleanup order and metric conversion at existing machine boundaries.
