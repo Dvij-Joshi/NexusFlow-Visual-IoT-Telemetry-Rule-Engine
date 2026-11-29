@@ -21,6 +21,7 @@ const definitions = [
   require('./logic/and-or-gate'),
   require('./logic/relief-valve'),
   require('./actuator/relay'),
+  require('./output/notification-dispatcher'),
 ];
 
 const byType = new Map(definitions.map(node => [node.type, node]));
