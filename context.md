@@ -122,6 +122,8 @@ Backend integration tests require MongoDB. The authentication integration test u
 
 ## Change record
 
+- Mock ESP32 gateway uses the shared sensor generator and defaults to MPU6050 vibration. Its compile test checks device ID and metric.
+
 - Mock OPC UA uses the shared sensor generator and defaults to Ultrasonic level. Its compile test checks device ID and metric.
 
 - Mock Modbus uses the shared sensor generator and defaults to Pressure tank. Its compile test checks device ID and metric.
