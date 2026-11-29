@@ -18,6 +18,10 @@ function compileInputs(parsed, ingress, base) {
       const broadcast = (type, fields) => getIO()?.to('factory:'+base.factoryId).emit(type,
         {...fields,type,graphId:base.workflowId,nodeId:node.id});
       const ctx = {...base,rx,broadcast,mqtt:url=>require('../services/mqttPool').acquire(url,base.factoryId),
+        recordStatus:p=>require('mongoose').connection.db.collection('devices').updateOne(
+          {factoryId:base.factoryId,deviceId:p.deviceId},
+          {$set:{status:p.value,lastSeen:new Date(p.meta.lastSeen)}},{upsert:true}
+        ).catch(err=>console.error('[Heartbeat]',err.message)),
         spike:device=>spikes.get(JSON.stringify([base.factoryId,device]))?.magnitude || 0};
       const parents = node.incoming.map(edge=>{
         const source = streams.get(edge.sourceId);

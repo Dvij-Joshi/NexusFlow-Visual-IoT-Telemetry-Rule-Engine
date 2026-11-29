@@ -122,6 +122,10 @@ Backend integration tests require MongoDB. The authentication integration test u
 
 ## Change record
 
+### feat: track per-device heartbeat transitions
+
+- Added the heartbeat relay and per-factory device status upsert/broadcast. Jest verified timeout reset, offline-to-online recovery and teardown.
+
 ### feat: publish templated MQTT readings
 
 - Added the MQTT transmitter and README topic instructions. Jest verified template substitution, payload identity and client release.

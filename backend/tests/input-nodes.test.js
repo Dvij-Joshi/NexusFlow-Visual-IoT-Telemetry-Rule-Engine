@@ -6,6 +6,15 @@ function run(type,config,input=rx.EMPTY,context=ctx) {
   return def.compile(input,{...def.defaults,...config},context);
 }
 afterEach(()=>jest.useRealTimers());
+test('heartbeat resets each device timer and emits recovery once',()=>{
+  jest.useFakeTimers();
+  const input=new rx.Subject(),values=[],recordStatus=jest.fn();
+  const sub=run('heartbeat-detector',{timeoutMs:50},input,{...ctx,recordStatus}).subscribe(p=>values.push(p.value));
+  input.next({deviceId:'D'});jest.advanceTimersByTime(40);input.next({deviceId:'D'});
+  jest.advanceTimersByTime(49);expect(values).toEqual(['online']);
+  jest.advanceTimersByTime(1);input.next({deviceId:'D'});sub.unsubscribe();jest.advanceTimersByTime(50);
+  expect(values).toEqual(['online','offline','online']);expect(recordStatus).toHaveBeenCalledTimes(4);
+});
 test('MQTT publisher expands placeholders and passes the original reading',()=>{
   const publish=jest.fn(),release=jest.fn(),received=jest.fn();
   const mqtt=()=>({publish,release,state:()=>()=>{}});

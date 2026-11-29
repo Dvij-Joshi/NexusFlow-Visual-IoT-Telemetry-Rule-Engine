@@ -21,6 +21,7 @@ const definitions = [
   require('./sensor/dht22'),
   require('./protocol/mqtt-subscriber'),
   require('./protocol/mqtt-publisher'),
+  require('./device-mgmt/heartbeat-detector'),
 ];
 
 const byType = new Map(definitions.map(node => [node.type, node]));
