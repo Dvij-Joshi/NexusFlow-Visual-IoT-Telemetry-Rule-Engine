@@ -13,7 +13,7 @@
  * @property {string[]} outputs Source handle IDs.
  * @property {string[]} configFields Keys in persisted node.data.
  * @property {function(stream, config, context): Object} compile Returns an RxJS observable.
- * @property {(function(inputs, config, context): Object)|null} compileMulti Reserved for multi-input execution.
+ * @property {(function(inputs, config, context): Object)|null} compileMulti Receives an array of {targetHandle, stream$} ports.
  * @property {string} component Key in the canvas component map.
  */
 const messageTypes = Object.freeze(['telemetry', 'edge-pulse', 'node-state', 'alert', 'device-status']);

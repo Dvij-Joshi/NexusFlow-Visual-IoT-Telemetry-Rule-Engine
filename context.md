@@ -122,6 +122,16 @@ Backend integration tests require MongoDB. The authentication integration test u
 
 ## Change record
 
+### 2026-11-29 — Logic-factory & input-infrastructure integration
+
+- Merged `feature/logic-factory` (`gearbox`, `payload-parser`, `and-or-gate`, `relief-valve`, `relay`, `notification-dispatcher`, `pressure-gauge`, live instrument/alert integration, and `AGENTS.md` delegation rules) with `origin/main` input-infrastructure nodes and compiler.
+- Verified with `npm --prefix backend test` (6 suites, 73/73 tests passed), `npm --prefix frontend test` (3 suites, 17/17 tests passed), and `npm --prefix frontend run build` (clean build).
+
+### 2026-11-29 — Branch-Dvij integration
+
+- Merged origin/main's logic nodes and compiler routing into Branch-Dvij while retaining its factory-access animation commit. The input node definitions remain in their existing registry order.
+- After the merge, 17 frontend tests and the production build passed. Backend unit suites passed 37 tests. The API and end-to-end suites failed 36 tests because their configured MongoDB Atlas SRV host could not be reached (ECONNREFUSED), so those integrations remain unverified in this environment.
+
 ### Input delivery verification
 
 - The deployment integration now checks the HTTP intake against a local JSON feed and all five simulated preset machines. It passed with an isolated MongoDB process, an MQTT broker, authenticated HTTP and WebSocket ingestion. All 12 node compile tests, 17 frontend tests, production build and Edge canvas checks passed. The Edge check uses a mocked API. README includes manual checks per machine. Docker Compose and physical handset permissions were not exercised.
@@ -183,6 +193,10 @@ Backend integration tests require MongoDB. The authentication integration test u
 - Added loopback Mongo/Mosquitto Compose services, idempotent metric collection setup, bounded batched writes, authenticated HTTP and Socket.IO metric ingestion. Existing field-based readings use private_telemetry. Metric documents use telemetry with BSON Date ts and device/metric meta. Payload values now support text, boolean and JSON.
 - The local storage benchmark wrote 50,000 documents per collection and measured 46,987 time-series writes/s. See docs/benchmark.md for scope and results. Compose was not run (Docker CLI unavailable).
 
+### 2026-11-29 — Agent responsibilities
+
+The project owner selected GPT-6.2 Astra with medium reasoning to lead tasks and GPT-6.2 Sol with medium reasoning for routine assignments. See `AGENTS.md` for delegation and review responsibilities.
+
 ### 2026-11-29 — Shared node contract
 
 - Root `nodes/` defines node metadata, payload and socket types, and the four existing RxJS operators. The compiler resolves saved types through the registry. FlowCanvas and FactoryEquipment consume its renderer keys and labels through the Vite alias. See `docs/NODE_CONTRACT.md` for extension steps.
@@ -196,3 +210,28 @@ Backend integration tests require MongoDB. The authentication integration test u
 - Updated `graphify-out/` knowledge graph to 487 nodes / 816 edges from commit `f2962403`, reflecting all files added since the previous graph build.
 - Verification: frontend tests 13/13 passed, frontend production build succeeded (known chunk-size warning). Backend tests require a running MongoDB instance and were not run.
 - Git workflow compliance relies on agents following `AGENTS.md`. No Git hooks are installed.
+
+### Logic compiler hooks
+
+Branch-based stream routing now preserves target handles for multi-input processors. Each traversed edge publishes a factory-scoped pulse. Legacy machines publish changed readings. The graph-events Jest regression passed, including redeployment teardown.
+
+- Added nodes/processor/gearbox.js to the shared registry. Convert readings using scale, offset, and unit presets.
+
+- Added nodes/processor/payload-parser.js to the shared registry. Extract JSON paths, CSV columns, or regex captures and count rejected inputs.
+
+- Added nodes/logic/and-or-gate.js to the shared registry. Combine fresh inputs on distinct handles and emit boolean transitions.
+
+- Added nodes/logic/relief-valve.js to the shared registry. Apply cooldown, debounce, or sustained conditions and dispose pending timers.
+
+- Added nodes/actuator/relay.js to the shared registry. Represent the virtual relay with configurable latch and timed reset.
+
+- Added nodes/output/notification-dispatcher.js to the shared registry. Dispatch provider notifications through a server-side service.
+
+- Added nodes/display/pressure-gauge.js to the shared registry. Report analog gauge readings and preserve downstream payloads.
+
+### Commissioning dashboard and deployed machine integration
+
+The Live Logic Commissioning template connects a turbine to a gearbox, two thresholds, a gate, a cooldown valve, a gauge and two sinks. Factory equipment listens for scoped edge and node events. The hardware dashboard plots a 60-second window, shows deployed thresholds, and lets operators acknowledge alerts. The simulator client supports a mock preview through VITE_MOCK_SIMULATOR while Person A supplies the service. See docs/FACTORY_LOGIC.md for the three-step machine checks and notification configuration.
+
+Frontend workflow tests passed (17), targeted backend tests passed (25), and Vite built both pages with the existing large-chunk warning. Headless Edge dragged all seven machines onto the canvas, saved the demo, and acknowledged an alert with fixture data. Live provider delivery requires credentials for the designated factory.
+The deployed demo also passed against an isolated MongoDB instance and authenticated Socket.IO clients. A 90 °C reading produced 194 °F, opened the gate, switched the stored relay ON, and recorded and acknowledged a test notification. A second factory received zero events. Redeploy closed the previous subscription. Provider HTTP delivery was mocked.

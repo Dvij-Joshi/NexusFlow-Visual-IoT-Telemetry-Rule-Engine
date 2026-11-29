@@ -6,15 +6,33 @@ import {
   Activity,
   GitCompare,
   BellRing,
-  HelpCircle,
   Sliders,
 } from 'lucide-react';
-import { getDevices } from '../../services/api';
+import api, { getDevices } from '../../services/api';
 import registry from 'nexusflow-nodes';
 
 const STANDARD_FIELDS = ['temperature', 'pressure', 'vibration', 'humidity', 'voltage', 'current'];
+const fieldLabels = {
+  maxAgeMs: 'Input freshness (ms)',
+  durationMs: 'Duration (ms)',
+  autoResetMs: 'Auto reset (ms)',
+  rateLimitMs: 'Minimum time between messages (ms)',
+  columnIndex: 'CSV column (starting at 0)',
+  pattern: 'Regular expression with one capture',
+  warning: 'Warning starts at',
+  critical: 'Critical starts at',
+};
+const choiceLabels = {
+  'scale-offset': 'Scale and offset',
+  'c-to-f': '°C to °F',
+  'f-to-c': '°F to °C',
+  'bar-to-psi': 'bar to psi',
+  'mps-to-kmh': 'm/s to km/h',
+  truthy: 'Truthy',
+};
+const controlClass = 'w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-cyan-500';
 
-export default function NodeConfigPanel({ node, onUpdate, onDelete, onClose }) {
+export default function NodeConfigPanel({ node, workflowId, isDirty, onUpdate, onDelete, onClose }) {
   const [availableDevices, setAvailableDevices] = useState([]);
 
   useEffect(() => {
@@ -36,6 +54,7 @@ export default function NodeConfigPanel({ node, onUpdate, onDelete, onClose }) {
   if (!node) return null;
 
   const data = node.data || {};
+  const definition = registry.resolveNode(node.type);
   const isSensor = node.type === 'sensor';
   const isMovingAverage = node.type === 'movingAverage' || node.type === 'transform';
   const isThreshold = node.type === 'threshold';
@@ -58,7 +77,7 @@ export default function NodeConfigPanel({ node, onUpdate, onDelete, onClose }) {
     if (isMovingAverage) return 'Moving Average Node';
     if (isThreshold) return 'Threshold Check Node';
     if (isAlert) return 'Alert Action Node';
-    return `${node.type} Node`;
+    return definition?.label ?? node.type;
   };
 
   return (
@@ -279,6 +298,37 @@ export default function NodeConfigPanel({ node, onUpdate, onDelete, onClose }) {
             </div>
           </div>
         )}
+
+        {definition?.defaults && (
+          <div className="space-y-3.5 pt-2 border-t border-slate-800/80">
+            {Object.entries(definition.defaults).map(([key, defaultValue]) => {
+              const value = data[key] ?? defaultValue;
+              const choices = definition.choices?.[key];
+              const label = fieldLabels[key] ?? key.replace(/([A-Z0-9])/g, ' $1').replace(/^./, letter => letter.toUpperCase());
+              return (
+                <label key={key} className="grid gap-1.5 text-[11px] font-medium text-slate-400">
+                  {label}
+                  {choices ? (
+                    <select className={controlClass} value={value} onChange={e => handleChange(key, e.target.value)}>
+                      {choices.map(choice => <option key={choice} value={choice}>{choiceLabels[choice] ?? choice}</option>)}
+                    </select>
+                  ) : typeof defaultValue === 'boolean' ? (
+                    <input className="justify-self-start" type="checkbox" checked={value} onChange={e => handleChange(key, e.target.checked)} />
+                  ) : (
+                    <input className={controlClass} type={typeof defaultValue === 'number' ? 'number' : 'text'}
+                      step={typeof defaultValue === 'number' ? 'any' : undefined}
+                      value={value} onChange={e => handleChange(key, typeof defaultValue === 'number'
+                        ? e.target.value === '' ? undefined : e.target.valueAsNumber
+                        : e.target.value)} />
+                  )}
+                </label>
+              );
+            })}
+          </div>
+        )}
+        {node.type === 'notification-dispatcher' && (
+          <NotificationTest key={node.id} nodeId={node.id} workflowId={workflowId} pendingDeploy={isDirty} />
+        )}
       </div>
 
       {/* Footer / Actions */}
@@ -290,6 +340,35 @@ export default function NodeConfigPanel({ node, onUpdate, onDelete, onClose }) {
           <Trash2 className="w-3.5 h-3.5" /> Delete Node
         </button>
       </div>
+    </div>
+  );
+}
+
+function NotificationTest({ nodeId, workflowId, pendingDeploy }) {
+  const [sending, setSending] = useState(false);
+  const [status, setStatus] = useState('');
+  const canSend = Boolean(workflowId && !pendingDeploy);
+
+  async function send() {
+    setSending(true);
+    setStatus('');
+    try {
+      await api.post(`/workflows/${encodeURIComponent(workflowId)}/nodes/${encodeURIComponent(nodeId)}/test`);
+      setStatus('Test message sent.');
+    } catch (error) {
+      setStatus(error.response?.data?.error || error.response?.data?.message || 'Could not send test message.');
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <div className="space-y-2">
+      <button className="rounded-md border border-amber-600 px-3 py-2 text-amber-200 disabled:opacity-50"
+        type="button" disabled={!canSend || sending} onClick={send}>
+        {sending ? 'Sending…' : 'Send test message'}
+      </button>
+      <p role="status">{canSend ? status : 'Save and deploy the dispatcher settings to send a test.'}</p>
     </div>
   );
 }

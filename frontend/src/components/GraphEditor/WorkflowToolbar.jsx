@@ -75,10 +75,11 @@ export default function WorkflowToolbar({
 
         {/* Workflow Template Selector */}
         {onSelectTemplate && (
-          <div className="hidden xl:flex items-center gap-1.5 text-xs">
+          <div className="flex items-center gap-1.5 text-xs">
             <LayoutTemplate className="w-3.5 h-3.5 text-purple-400" />
             <select
               value=""
+              aria-label="Load workflow template"
               onChange={(e) => {
                 if (e.target.value) onSelectTemplate(e.target.value);
               }}
