@@ -122,6 +122,8 @@ Backend integration tests require MongoDB. The authentication integration test u
 
 ## Change record
 
+- Mock Modbus uses the shared sensor generator and defaults to Pressure tank. Its compile test checks device ID and metric.
+
 ### HTTP intake
 
 - Added named server-configured JSON feeds and a cancellable polling source in nodes/source/http-source.js. The compiler provides readFeed. The compile test covers JSON extraction and unsubscribe cancellation.
