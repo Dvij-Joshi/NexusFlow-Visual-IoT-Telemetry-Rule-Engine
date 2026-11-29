@@ -800,6 +800,22 @@ For deployment, serve the website and API over HTTPS, set `NODE_ENV=production` 
 - **Frontend production build:** `npm --prefix frontend run build`
 # Local input services
 
+### Three-step checks in the studio
+
+| Machine | 1. Place and configure | 2. Deploy and supply input | 3. Observe |
+|---|---|---|---|
+| Signal generator | Choose constant, min 0, max 100 | Deploy, then POST an anomaly with magnitude 10 and durationMs 3000 for its device | Value goes from 50 to 60 and back |
+| Phone accelerometer | Set the phone device ID | Deploy and start streaming from /phone over HTTPS | Moving the handset changes vibration |
+| DHT22 probe | Choose simulated and connect both named ports | Deploy | The temperature branch gets °C and humidity gets % |
+| MQTT receiver | Set topic factory/+/temp and parseAs number | Deploy and publish 23 to the factory-prefixed pump topic below | The receiver displays 23 |
+| MQTT transmitter | Connect a signal generator and choose factory/output | Subscribe to the physical output topic and deploy | The broker receives the expanded template |
+| Heartbeat relay | Connect a phone bridge and set timeoutMs to 2000 | Deploy, stream, then stop the phone for two seconds | Observe offline, then online when streaming resumes |
+| Sensor station | Choose one of the seven presets | Deploy | The plate shows the selected icon and corresponding reading |
+| Mock Modbus | Add the pressure preset | Deploy | Watch pressure in kPa |
+| Mock OPC UA | Add the ultrasonic preset | Deploy | Watch level in cm |
+| Mock ESP32 gateway | Add the vibration preset | Deploy | Watch acceleration in m/s² |
+| Mock Raspberry Pi gateway | Add the conveyor preset | Deploy | Watch the item count increase |
+
 To deploy HTTP intake, (1) set `HTTP_SOURCE_FEEDS` on the backend to a JSON map
 such as `{"default":"http://localhost:8080/reading"}` and restart it, (2) drag
 HTTP intake onto the canvas and choose the feed name, (3) save and deploy to

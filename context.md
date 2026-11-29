@@ -122,6 +122,10 @@ Backend integration tests require MongoDB. The authentication integration test u
 
 ## Change record
 
+### Input delivery verification
+
+- The deployment integration now checks the HTTP intake against a local JSON feed and all five simulated preset machines. It passed with an isolated MongoDB process, an MQTT broker, authenticated HTTP and WebSocket ingestion. All 12 node compile tests, 17 frontend tests, production build and Edge canvas checks passed. The Edge check uses a mocked API. README includes manual checks per machine. Docker Compose and physical handset permissions were not exercised.
+
 - Mock Raspberry Pi gateway uses the shared sensor generator and defaults to Conveyor counter. Its compile test checks device ID and metric.
 
 - Mock ESP32 gateway uses the shared sensor generator and defaults to MPU6050 vibration. Its compile test checks device ID and metric.

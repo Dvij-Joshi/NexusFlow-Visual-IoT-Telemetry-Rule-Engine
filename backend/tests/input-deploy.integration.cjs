@@ -15,10 +15,13 @@ test('deploy, ingest, route both handles, publish, detect silence and redeploy',
   const broker=await (await import('aedes')).Aedes.createBroker();
   const tcp=net.createServer(broker.handle).listen(0,'127.0.0.1');await once(tcp,'listening');
   const brokerUrl='mqtt://127.0.0.1:'+tcp.address().port;
-  const uri='mongodb://127.0.0.1:27017',dbName='input_test_'+randomUUID().replaceAll('-','');
+  const feed=require('node:http').createServer((_,res)=>res.end('{"value":17}')).listen(0,'127.0.0.1');
+  await once(feed,'listening');
+  const uri='mongodb://127.0.0.1:'+(process.env.INPUT_TEST_MONGO_PORT || 27017),dbName='input_test_'+randomUUID().replaceAll('-','');
   const dbClient=await MongoClient.connect(uri),db=dbClient.db(dbName);
   const backend=spawn(process.execPath,[require.resolve('../src/server')],{env:{...process.env,
-    PORT:'0',MONGODB_URI:uri+'/'+dbName,MONGODB_LOCAL_URI:uri+'/'+dbName,MQTT_BROKER_URLS:brokerUrl},stdio:['ignore','pipe','inherit']});
+    PORT:'0',MONGODB_URI:uri+'/'+dbName,MONGODB_LOCAL_URI:uri+'/'+dbName,MQTT_BROKER_URLS:brokerUrl,
+    HTTP_SOURCE_FEEDS:JSON.stringify({default:'http://127.0.0.1:'+feed.address().port})},stdio:['ignore','pipe','inherit']});
   let socket,external;
   try {
     let log='';backend.stdout.on('data',chunk=>log+=chunk);
@@ -41,11 +44,15 @@ test('deploy, ingest, route both handles, publish, detect silence and redeploy',
     const edge=(source,target,sourceHandle='out')=>({source,target,id:source+target,sourceHandle,targetHandle:'in'});
     const wf={name:'Input deployment',nodes,edges:[edge('phone-sensor-bridge','heartbeat-detector'),
       edge('mqtt-subscriber','dht22'),edge('dht22','mqtt-publisher','humidity')]};
+    const presets=['generic-sensor','mock-modbus','mock-opc-ua','esp32-gateway','raspberry-pi-gateway'];
+    nodes.push(node('http-source',{intervalMs:250}),...presets.map(type=>node(type,{intervalMs:50})));
     const {data:graph}=await (await api('workflows',wf)).json();
     const prefix='factories/'+graph.factoryId+'/';
     external=await mqtt.connectAsync(brokerUrl);await external.subscribeAsync(prefix+'factory/output');
     const outputs=[];external.on('message',(topic,b)=>outputs.push(b.toString()));
     await until(()=>events.some(e=>e.nodeId==='simulated-sensor' && e.value===50));
+    await until(()=>events.some(e=>e.nodeId==='http-source' && e.value===17));
+    await until(()=>presets.every(id=>events.some(e=>e.nodeId===id)));
     await api('sim/SIM_01/anomaly',{magnitude:12,durationMs:500});await until(()=>events.some(e=>e.value===62));
     await until(()=>events.some(e=>e.nodeId==='mqtt-subscriber'&&e.state==='connected'));
     await external.publishAsync(prefix+'factory/pump/temp','{"temperature":24,"humidity":68}',{qos:1});
@@ -61,6 +68,6 @@ test('deploy, ingest, route both handles, publish, detect silence and redeploy',
     assert.equal((await fetch(base+'/phone')).status,200);
   }finally{
     socket?.close();if(external)await external.endAsync(true);backend.kill();
-    await db.dropDatabase();await dbClient.close();await new Promise(r=>broker.close(r));tcp.close();
+    feed.close();await db.dropDatabase();await dbClient.close();await new Promise(r=>broker.close(r));tcp.close();
   }
 });
