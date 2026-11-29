@@ -6,6 +6,10 @@ function run(type,config,input=rx.EMPTY,context=ctx) {
   return def.compile(input,{...def.defaults,...config},context);
 }
 afterEach(()=>jest.useRealTimers());
+test('Mock OPC UA emits its default metric', async()=>{
+  const p=await rx.firstValueFrom(run('mock-opc-ua',{}));
+  expect(p).toMatchObject({deviceId:'OPCUA_01',metric:'level'});
+});
 test('Mock Modbus emits its default metric', async()=>{
   const p=await rx.firstValueFrom(run('mock-modbus',{}));
   expect(p).toMatchObject({deviceId:'MODBUS_01',metric:'pressure'});
