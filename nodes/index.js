@@ -24,6 +24,7 @@ const definitions = [
   require('./device-mgmt/heartbeat-detector'),
   require('./sensor/generic-sensor'),
   require('./source/http-source'),
+  require('./protocol/mock-modbus'),
 ];
 
 const byType = new Map(definitions.map(node => [node.type, node]));

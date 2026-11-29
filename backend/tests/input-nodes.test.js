@@ -6,6 +6,10 @@ function run(type,config,input=rx.EMPTY,context=ctx) {
   return def.compile(input,{...def.defaults,...config},context);
 }
 afterEach(()=>jest.useRealTimers());
+test('Mock Modbus emits its default metric', async()=>{
+  const p=await rx.firstValueFrom(run('mock-modbus',{}));
+  expect(p).toMatchObject({deviceId:'MODBUS_01',metric:'pressure'});
+});
 test('HTTP intake reads JSON and aborts its request on unsubscribe', async()=>{
   const readFeed=jest.fn(async()=>({value:7}));
   const value=await rx.firstValueFrom(run('http-source',{},rx.EMPTY,{...ctx,readFeed}));
