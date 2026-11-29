@@ -122,6 +122,10 @@ Backend integration tests require MongoDB. The authentication integration test u
 
 ## Change record
 
+### feat: add configurable sensor presets
+
+- Added the generic sensor, seven preset ranges, units and plate icons. Jest verified PIR values and timer teardown.
+
 ### test: exercise input nodes through deployment and canvas
 
 - Added real HTTP/WebSocket/Mongo/MQTT deployment coverage and Edge canvas checks. All six required node compile tests, the real integration, all 17 frontend tests, production build and per-node drag/edit/export/save checks passed. MQTT broker integration uses Aedes. Also fixed MQTT cleanup order and metric conversion at existing machine boundaries.

@@ -6,6 +6,12 @@ function run(type,config,input=rx.EMPTY,context=ctx) {
   return def.compile(input,{...def.defaults,...config},context);
 }
 afterEach(()=>jest.useRealTimers());
+test('sensor presets generate typed motion and stop the timer',()=>{
+  jest.useFakeTimers();
+  const values=[];
+  const sub=run('generic-sensor',{preset:'PIR motion'}).subscribe(x=>values.push(x.value));
+  jest.advanceTimersByTime(1000);sub.unsubscribe();expect(values).toEqual([false,true]);
+});
 test('heartbeat resets each device timer and emits recovery once',()=>{
   jest.useFakeTimers();
   const input=new rx.Subject(),values=[],recordStatus=jest.fn();

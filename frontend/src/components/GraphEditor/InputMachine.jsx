@@ -17,7 +17,7 @@ export default function InputMachine({id,type,data,isConnectable}) {
   },[id,data.graphId]);
   return <div className="floor-machine plant-machine" style={{width:(data.displayWidth||288)*.78}}>
     <MachineArt type="sensor" active={reading!=='Idle'}/>
-    <div className="plant-tag">{def.label}<small>{data.label}</small></div>
+    <div className="plant-tag">{def.presets?.[data.preset]?.[4]} {def.label}<small>{data.label}</small></div>
     <output className="floor-output">{reading}</output>
     {[['target',def.inputs,Position.Left],['source',def.outputs,Position.Right]].map(([direction,ports,position])=>
       ports.map((port,i)=><Handle key={direction+port} id={port} type={direction} title={port} position={position}
