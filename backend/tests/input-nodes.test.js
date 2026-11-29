@@ -6,6 +6,10 @@ function run(type,config,input=rx.EMPTY,context=ctx) {
   return def.compile(input,{...def.defaults,...config},context);
 }
 afterEach(()=>jest.useRealTimers());
+test('Mock Raspberry Pi gateway emits its default metric', async()=>{
+  const p=await rx.firstValueFrom(run('raspberry-pi-gateway',{}));
+  expect(p).toMatchObject({deviceId:'PI_01',metric:'count'});
+});
 test('Mock ESP32 gateway emits its default metric', async()=>{
   const p=await rx.firstValueFrom(run('esp32-gateway',{}));
   expect(p).toMatchObject({deviceId:'ESP32_01',metric:'vibration'});

@@ -27,6 +27,7 @@ const definitions = [
   require('./protocol/mock-modbus'),
   require('./protocol/mock-opc-ua'),
   require('./protocol/esp32-gateway'),
+  require('./protocol/raspberry-pi-gateway'),
 ];
 
 const byType = new Map(definitions.map(node => [node.type, node]));
