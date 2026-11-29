@@ -147,3 +147,5 @@ Branch-based stream routing now preserves target handles for multi-input process
 - Added nodes/logic/and-or-gate.js to the shared registry. Combine fresh inputs on distinct handles and emit boolean transitions.
 
 - Added nodes/logic/relief-valve.js to the shared registry. Apply cooldown, debounce, or sustained conditions and dispose pending timers.
+
+- Added nodes/actuator/relay.js to the shared registry. Represent the virtual relay with configurable latch and timed reset.
