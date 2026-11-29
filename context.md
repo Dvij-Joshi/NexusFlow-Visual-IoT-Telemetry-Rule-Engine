@@ -122,6 +122,10 @@ Backend integration tests require MongoDB. The authentication integration test u
 
 ## Change record
 
+### test: exercise input nodes through deployment and canvas
+
+- Added real HTTP/WebSocket/Mongo/MQTT deployment coverage and Edge canvas checks. All six required node compile tests, the real integration, all 17 frontend tests, production build and per-node drag/edit/export/save checks passed. MQTT broker integration uses Aedes. Also fixed MQTT cleanup order and metric conversion at existing machine boundaries.
+
 ### feat: track per-device heartbeat transitions
 
 - Added the heartbeat relay and per-factory device status upsert/broadcast. Jest verified timeout reset, offline-to-online recovery and teardown.

@@ -109,7 +109,7 @@ const startServer = async () => {
 
     // 3. Start HTTP + WebSocket Server
     server.listen(PORT, () => {
-      console.log(`[NexusFlow] Server running on http://localhost:${PORT}`);
+      console.log(`[NexusFlow] Server running on http://localhost:${server.address().port}`);
       console.log(`[NexusFlow] Ready for high-velocity IoT telemetry ingestion`);
     });
   } catch (err) {

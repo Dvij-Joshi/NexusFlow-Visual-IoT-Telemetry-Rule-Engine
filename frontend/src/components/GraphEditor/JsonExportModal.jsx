@@ -43,6 +43,7 @@ export default function JsonExportModal({ isOpen, onClose, workflow }) {
           </div>
           <button
             onClick={onClose}
+            aria-label="Close JSON export"
             className="p-1 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition"
           >
             <X className="w-4 h-4" />

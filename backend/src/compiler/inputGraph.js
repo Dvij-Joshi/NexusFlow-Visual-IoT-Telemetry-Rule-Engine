@@ -30,11 +30,17 @@ function compileInputs(parsed, ingress, base) {
           ? source.pipe(rx.filter(p=>p.metric===edge.sourceHandle)) : source;
       });
       const input = parents.length ? rx.merge(...parents) : ingress;
-      const output = def ? def.compile(input,config,ctx) : input;
+      // Adapt metric readings only at a legacy machine boundary. Its existing
+      // operators read the configured measurement field directly.
+      const field=config.field || 'temperature';
+      const source=def?.component==='PlantMachine' ? input.pipe(rx.map(p=>
+        p.metric===field && typeof p.value==='number' ? {...p,[field]:p.value} : p)) : input;
+      const output = def ? def.compile(source,config,ctx) : source;
       lifetime.add(output.subscribe({
         next(p){
           if(def?.component==='InputMachine') broadcast('node-state',{value:p.value,unit:p.unit});
-          streams.get(node.id).next(p);
+          streams.get(node.id).next(def?.component==='PlantMachine' && p.metric===field && typeof p[field]==='number'
+            ? {...p,value:p[field]} : p);
         },
         error(err){broadcast('node-state',{state:'error'});console.error('[Input graph]',node.id,err.message);}
       }));

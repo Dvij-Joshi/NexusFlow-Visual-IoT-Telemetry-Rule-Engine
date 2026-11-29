@@ -17,6 +17,7 @@ function Gauge({x,y,reading}) {
 }
 
 export function MachineArt({type,active=false,reading}) {
+  if(registry.resolveNode(type)?.component==='InputMachine') type='sensor';
   const metal='#c3bfaa', dark='#757869', light='#e3deca', orange='#dc803e';
   return <svg className={'machine-art '+(active?'energized':'')} viewBox="0 0 200 145" aria-hidden="true">
     <g stroke="#302f27" strokeWidth="2" strokeLinejoin="round">

@@ -4,9 +4,10 @@ module.exports=define('mqtt-subscriber','protocol','MQTT receiver','Reads matchi
   parseAs:{default:'number',options:['number','json','text']},valuePath:{default:''},
 },(_,c,ctx)=>new ctx.rx.Observable(sub=>{
   const broker=ctx.mqtt(c.brokerUrl);
-  sub.add(()=>broker.release());
-  sub.add(broker.state(state=>ctx.broadcast('node-state',{state})));
-  sub.add(broker.subscribe(c.topic,c.qos,(topic,text)=>{
+  const cleanup=new ctx.rx.Subscription();
+  sub.add(()=>{try{cleanup.unsubscribe();}finally{broker.release();}});
+  cleanup.add(broker.state(state=>ctx.broadcast('node-state',{state})));
+  cleanup.add(broker.subscribe(c.topic,c.qos,(topic,text)=>{
     let packet,value;
     if(c.parseAs==='json'){
       try{packet=JSON.parse(text);}catch{return;}
