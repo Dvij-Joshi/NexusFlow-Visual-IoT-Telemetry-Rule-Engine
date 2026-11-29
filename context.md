@@ -153,3 +153,10 @@ Branch-based stream routing now preserves target handles for multi-input process
 - Added nodes/output/notification-dispatcher.js to the shared registry. Dispatch provider notifications through a server-side service.
 
 - Added nodes/display/pressure-gauge.js to the shared registry. Report analog gauge readings and preserve downstream payloads.
+
+### Commissioning dashboard and deployed machine integration
+
+The Live Logic Commissioning template connects a turbine to a gearbox, two thresholds, a gate, a cooldown valve, a gauge and two sinks. Factory equipment listens for scoped edge and node events. The hardware dashboard plots a 60-second window, shows deployed thresholds, and lets operators acknowledge alerts. The simulator client supports a mock preview through VITE_MOCK_SIMULATOR while Person A supplies the service. See docs/FACTORY_LOGIC.md for the three-step machine checks and notification configuration.
+
+Frontend workflow tests passed (17), targeted backend tests passed (25), and Vite built both pages with the existing large-chunk warning. Headless Edge dragged all seven machines onto the canvas, saved the demo, and acknowledged an alert with fixture data. Live provider delivery requires credentials for the designated factory.
+The deployed demo also passed against an isolated MongoDB instance and authenticated Socket.IO clients. A 90 °C reading produced 194 °F, opened the gate, switched the stored relay ON, and recorded and acknowledged a test notification. A second factory received zero events. Redeploy closed the previous subscription. Provider HTTP delivery was mocked.

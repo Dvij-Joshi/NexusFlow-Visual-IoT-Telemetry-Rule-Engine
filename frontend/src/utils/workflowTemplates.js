@@ -208,6 +208,35 @@ export const WORKFLOW_TEMPLATES = [
       },
     ],
   },
+  {
+    id: 'commissioning-logic-demo',
+    name: 'Live Logic Commissioning',
+    description: 'Converts live turbine temperatures to Fahrenheit, displays them on a gauge, and drives a virtual relay and dispatcher when both trip valves pass.',
+    nodes: [
+      ['demo_sensor', 'sensor', 0, 260, { label: 'Simulated turbine', deviceId: 'TURBINE_01', field: 'temperature' }],
+      ['demo_gearbox', 'gearbox', 260, 260, { label: 'Convert °C to °F', mode: 'c-to-f' }],
+      ['demo_threshold', 'threshold', 520, 0, { label: 'Overheat at 176 °F', field: 'temperature', operator: '>', value: 176 }],
+      ['demo_interlock', 'threshold', 520, 220, { label: 'Interlock at 158 °F', field: 'temperature', operator: '>', value: 158 }],
+      ['demo_gate', 'and-or-gate', 780, 110, { mode: 'AND', maxAgeMs: 5000 }],
+      ['demo_cooldown', 'relief-valve', 1040, 110, { mode: 'cooldown', durationMs: 1000 }],
+      ['demo_dispatch', 'notification-dispatcher', 1300, 0, { provider: 'telegram' }],
+      ['demo_relay', 'relay', 1300, 220, { deviceId: 'DEMO_RELAY', onWhen: 'truthy' }],
+      ['demo_gauge', 'pressure-gauge', 520, 440, { label: 'Live turbine temperature', min: 50, max: 240, warning: 158, critical: 176 }],
+    ].map(([id, type, x, y, data]) => ({ id, type, position: { x, y }, data })),
+    edges: [
+      ['demo_sensor', 'demo_gearbox'],
+      ['demo_gearbox', 'demo_threshold'],
+      ['demo_gearbox', 'demo_interlock'],
+      ['demo_gearbox', 'demo_gauge'],
+      ['demo_threshold', 'demo_gate', 'in-1'],
+      ['demo_interlock', 'demo_gate', 'in-2'],
+      ['demo_gate', 'demo_cooldown'],
+      ['demo_cooldown', 'demo_dispatch'],
+      ['demo_cooldown', 'demo_relay'],
+    ].map(([source, target, targetHandle = 'in']) => ({
+      id: `e_${source}_${target}`, source, target, sourceHandle: 'out', targetHandle,
+    })),
+  },
 ];
 
 export function getWorkflowTemplateById(templateId) {

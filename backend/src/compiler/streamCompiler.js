@@ -2,6 +2,8 @@ const { resolveNode } = require('../../../nodes');
 const rx = require('rxjs');
 const { broadcastGraphEvent } = require('../sockets/socketServer');
 const { filter, map } = require('rxjs/operators');
+const relayService = require('../services/relayService');
+const notificationService = require('../services/notificationService');
 const graphParser = require('./graphParser');
 const alertService = require('../services/alertService');
 
@@ -32,7 +34,7 @@ class StreamCompiler {
     const emit = (type, data) => broadcastGraphEvent(workflow.factoryId, type, {
       ...data, workflowId, ts: Date.now()
     });
-    const context = { rx, filter, map, alertService, factoryId: workflow.factoryId, workflowId };
+    const context = { rx, filter, map, alertService, relayService, notificationService, factoryId: workflow.factoryId, workflowId };
     for (const node of parsed.nodes) {
       const definition = resolveNode(node.type);
       let lastState;
@@ -58,9 +60,13 @@ class StreamCompiler {
       if (definition?.type === 'sensor') {
         const field = node.data.field || 'temperature';
         output = output.pipe(rx.map(row => ({
-          ...row, metric: row.metric || field, value: row.value ?? row[field],
+          ...row, metric: row.metric || row.additionalData?.metric || field,
+          value: row.value ?? row[field] ?? row.additionalData?.value ?? row.additionalData?.[field],
           ts: new Date(row.ts ?? row.timestamp ?? Date.now()).getTime()
         })));
+      }
+      if (definition?.type === 'movingAverage') {
+        output = output.pipe(rx.map(row => ({ ...row, value: row[row._evaluatedField] ?? row.value })));
       }
       if (['sensor','threshold','movingAverage','alert'].includes(definition?.type)) {
         output = output.pipe(rx.tap(row => setState({

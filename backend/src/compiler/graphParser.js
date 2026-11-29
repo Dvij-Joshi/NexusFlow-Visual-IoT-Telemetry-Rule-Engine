@@ -15,6 +15,7 @@ class GraphParser {
 
     const nodeMap = new Map();
     nodes.forEach((node) => {
+      if (nodeMap.has(node.id)) throw new Error('Duplicate workflow node ID');
       nodeMap.set(node.id, {
         id: node.id,
         type: node.type,
@@ -28,7 +29,8 @@ class GraphParser {
       const sourceNode = nodeMap.get(edge.source);
       const targetNode = nodeMap.get(edge.target);
 
-      if (sourceNode && targetNode) {
+      if (!sourceNode || !targetNode) throw new Error('Workflow edge refers to a missing node');
+      {
         sourceNode.outgoing.push({
           targetId: edge.target,
           sourceHandle: edge.sourceHandle,
@@ -89,12 +91,15 @@ class GraphParser {
       }
     }
 
-    // Append any remaining nodes (e.g. disconnected nodes or cycle fallbacks)
-    nodeMap.forEach((node) => {
-      if (!visited.has(node.id)) {
-        sortedNodes.push(node);
+    if (sortedNodes.length !== nodeMap.size) throw new Error('Workflow contains a cycle');
+    for (const node of sortedNodes) {
+      if (node.type !== 'and-or-gate') continue;
+      const handles = node.incoming.map(edge => edge.targetHandle);
+      if (handles.length < 2 || handles.length > 4 || new Set(handles).size !== handles.length ||
+          handles.some(handle => !/^in-[1-4]$/.test(handle))) {
+        throw new Error('Connect two to four distinct gate inputs');
       }
-    });
+    }
 
     return {
       nodeMap,

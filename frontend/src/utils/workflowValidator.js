@@ -45,6 +45,11 @@ export function isValidConnection(connection, nodes = [], edges = []) {
     return false;
   }
 
+  if (targetNode.type === 'and-or-gate' && edges.some(edge =>
+    edge.target === connection.target && edge.targetHandle === connection.targetHandle)) {
+    return false;
+  }
+
   return true;
 }
 
@@ -193,7 +198,7 @@ export function validateWorkflow(workflow) {
   }
 
   // 5. Check for alerts
-  const alertNodes = nodes.filter((n) => n.type === 'alert');
+  const alertNodes = nodes.filter((n) => ['alert', 'notification-dispatcher'].includes(n.type));
   if (alertNodes.length === 0) {
     warnings.push('No Alert node present. Pipeline will not trigger notifications.');
   }
@@ -235,6 +240,21 @@ export function validateWorkflow(workflow) {
     } else if (node.type === 'alert') {
       if (!data.message && !data.label) {
         warnings.push(`Alert node "${label}" has an empty alert message.`);
+      }
+    } else if (node.type === 'and-or-gate') {
+      const inputs = edges.filter(edge => edge.target === node.id);
+      const handles = new Set(inputs.map(edge => edge.targetHandle));
+      if (inputs.length < 2 || inputs.length > 4 || handles.size !== inputs.length ||
+        [...handles].some(handle => !/^in-[1-4]$/.test(handle))) {
+        errors.push(`Gate "${label}" must have 2–4 connected inputs on separate ports.`);
+      }
+    } else if (node.type === 'pressure-gauge') {
+      const min = Number(data.min ?? 0);
+      const warning = Number(data.warning ?? 70);
+      const critical = Number(data.critical ?? 90);
+      const max = Number(data.max ?? 100);
+      if (!(min < max && min <= warning && warning <= critical && critical <= max)) {
+        errors.push(`Gauge "${label}" needs ascending limits from minimum to maximum.`);
       }
     }
   });

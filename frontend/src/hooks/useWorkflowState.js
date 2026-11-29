@@ -1,6 +1,7 @@
 import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { applyNodeChanges, applyEdgeChanges, addEdge } from '@xyflow/react';
 import { isValidConnection, validateWorkflow } from '../utils/workflowValidator';
+import registry from 'nexusflow-nodes';
 
 
 
@@ -141,7 +142,7 @@ export function useWorkflowState(accountOrState = {}, maybeInitialState = {}) {
   );
   const [selectedNodeId, setSelectedNodeId] = useState(null);
   const [selectedEdgeId, setSelectedEdgeId] = useState(null);
-  const [isDirty, setIsDirty] = useState(false);
+  const [isDirty, setIsDirty] = useState(localDraft?.isDirty ?? !workflowId);
 
   // Auto-sync circuit state to localStorage draft to prevent accidental loss
   useEffect(() => {
@@ -152,6 +153,7 @@ export function useWorkflowState(accountOrState = {}, maybeInitialState = {}) {
           name,
           description,
           isActive,
+          isDirty,
           nodes,
           edges,
         };
@@ -160,24 +162,24 @@ export function useWorkflowState(accountOrState = {}, maybeInitialState = {}) {
     } catch (e) {
       // Ignore quota errors
     }
-  }, [workflowId, name, description, isActive, nodes, edges]);
+  }, [STORAGE_KEY, workflowId, name, description, isActive, isDirty, nodes, edges]);
 
   // Handle node position / selection updates
   const onNodesChange = useCallback((changes) => {
     setNodes((nds) => applyNodeChanges(changes, nds));
-    setIsDirty(true);
+    if (changes.some(change => change.type !== 'select' && change.type !== 'dimensions')) setIsDirty(true);
   }, []);
 
   // Handle edge changes / removal
   const onEdgesChange = useCallback((changes) => {
     setEdges((eds) => applyEdgeChanges(changes, eds));
-    setIsDirty(true);
+    if (changes.some(change => change.type !== 'select')) setIsDirty(true);
   }, []);
 
   // Handle edge creation with visual validation
   const onConnect = useCallback(
     (params) => {
-      if (isValidConnection(params, { nodes, edges })) {
+      if (isValidConnection(params, nodes, edges)) {
         setEdges((eds) =>
           addEdge(
             {
@@ -197,6 +199,8 @@ export function useWorkflowState(accountOrState = {}, maybeInitialState = {}) {
 
   // Add a new node to the canvas
   const addNode = useCallback((type, customPosition = null) => {
+    const definition = registry.resolveNode(type);
+    if (!definition) return null;
     const id = generateNodeId(type);
     const position = customPosition || {
       x: 180 + Math.floor(Math.random() * 160),
@@ -236,12 +240,12 @@ export function useWorkflowState(accountOrState = {}, maybeInitialState = {}) {
         };
         break;
       default:
-        defaultData = { label: `${type} node` };
+        defaultData = { label: definition.label, ...definition.defaults };
     }
 
     const newNode = {
       id,
-      type: type === 'transform' ? 'movingAverage' : type,
+      type: definition.type,
       position,
       data: defaultData,
     };
@@ -344,14 +348,12 @@ export function useWorkflowState(accountOrState = {}, maybeInitialState = {}) {
   // Load a workflow structure
   const loadWorkflow = useCallback((workflowData) => {
     const id = workflowData._id || workflowData.workflowId;
-    if (id) setWorkflowId(id);
+    setWorkflowId(id || null);
     if (workflowData.name) setName(workflowData.name);
     if ('description' in workflowData && workflowData.description !== undefined) {
       setDescription(workflowData.description);
     }
-    if (typeof workflowData.isActive === 'boolean') {
-      setIsActive(workflowData.isActive);
-    }
+    setIsActive(workflowData.isActive ?? true);
     if (Array.isArray(workflowData.nodes)) {
       setNodes(
         workflowData.nodes.map((n) => ({
@@ -363,7 +365,7 @@ export function useWorkflowState(accountOrState = {}, maybeInitialState = {}) {
     if (Array.isArray(workflowData.edges)) setEdges(workflowData.edges);
     setSelectedNodeId(null);
     setSelectedEdgeId(null);
-    setIsDirty(false);
+    setIsDirty(!id);
   }, []);
 
   const markSaved = useCallback((savedId) => {
@@ -384,6 +386,7 @@ export function useWorkflowState(accountOrState = {}, maybeInitialState = {}) {
   );
 
   return {
+    hasLocalDraft: Boolean(localDraft),
     workflowId,
     setWorkflowId,
     name,

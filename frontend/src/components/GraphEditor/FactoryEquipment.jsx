@@ -1,4 +1,4 @@
-import React, {memo} from 'react';
+import React, {memo, useEffect, useRef} from 'react';
 import {Handle, Position, BaseEdge, getSmoothStepPath} from '@xyflow/react';
 
 import registry from 'nexusflow-nodes';
@@ -16,7 +16,39 @@ function Gauge({x,y,reading}) {
   </g>;
 }
 
-export function MachineArt({type,active=false,reading}) {
+function PressureDial({reading, config}) {
+  const { min = 0, max = 100, warning = 70, critical = 90 } = config;
+  const ratio = value => Math.max(0, Math.min(1, (value - min) / (max > min ? max - min : 1)));
+  const warningStart = ratio(warning) * 100;
+  const criticalStart = Math.max(warningStart, ratio(critical) * 100);
+  const arc = 'M76 98 A34 34 0 1 1 124 98';
+  const zones = [
+    ['#4d7840', 0, warningStart],
+    ['#ad7028', warningStart, criticalStart - warningStart],
+    ['#ae3f2c', criticalStart, 100 - criticalStart],
+  ];
+
+  return (
+    <g>
+      <circle cx="100" cy="74" r="47" fill="#757869" />
+      <circle cx="100" cy="74" r="41" fill="#f1e6c5" />
+      {zones.filter(([, , length]) => length > 0).map(([color, start, length]) => (
+        <path key={color} d={arc} pathLength="100" stroke={color} strokeWidth="5" fill="none"
+          strokeDasharray={`${length} 100`} strokeDashoffset={-start} />
+      ))}
+      <path d="M100 82v-35" stroke="#a33d27" strokeWidth="3"
+        style={{ transform: `rotate(${-135 + 270 * (Number.isFinite(reading) ? ratio(reading) : 0)}deg)` }}
+        className="gauge-needle" />
+      <circle cx="100" cy="74" r="4" fill="#3c3e31" />
+      <g fill="#302f27" stroke="none" fontSize="8" textAnchor="middle">
+        <text x="78" y="106">{min}</text>
+        <text x="122" y="106">{max}</text>
+      </g>
+    </g>
+  );
+}
+
+export function MachineArt({type,active=false,reading,config={},state={}}) {
   const metal='#c3bfaa', dark='#757869', light='#e3deca', orange='#dc803e';
   return <svg className={'machine-art '+(active?'energized':'')} viewBox="0 0 200 145" aria-hidden="true">
     <g stroke="#302f27" strokeWidth="2" strokeLinejoin="round">
@@ -49,7 +81,7 @@ export function MachineArt({type,active=false,reading}) {
         <ellipse cx="99" cy="39" rx="30" ry="10" fill="none" stroke="#4c3124" strokeWidth="8"/><ellipse cx="99" cy="38" rx="30" ry="10" fill="none" stroke={orange} strokeWidth="4"/><path d="m70 38 58 1m-34-8 10 16" stroke={orange} strokeWidth="4"/>
         <Gauge x={100} y={95} reading={reading}/>
       </g>}
-      {type==='alert' && <g>
+      {(type==='alert' || type==='notification-dispatcher') && <g>
         <path d="m61 72 14-10h55l10 10v39H61z" fill={metal}/>
         <rect x="74" y="80" width="40" height="21" rx="3" fill="#474b40"/>
         {[0,1,2,3,4].map(i=><path key={i} d={`M79 ${83+i*4}h29`} stroke={dark}/>)}
@@ -57,6 +89,48 @@ export function MachineArt({type,active=false,reading}) {
         <path className="beacon" d="M82 59V39a18 18 0 0 1 36 0v20z" fill={active?'#ff5337':'#935746'}/>
         <path d="M78 58h44v8H78z" fill={dark}/><path d="M89 48V38q0-7 6-9" fill="none" stroke="#f5dac1" strokeWidth="4"/>
       </g>}
+      {type === 'gearbox' && <g>
+        <rect x="39" y="38" width="122" height="75" rx="9" fill={metal} />
+        {[{ x: 76, y: 70, r: 23 }, { x: 124, y: 82, r: 18 }].map(({ x, y, r }) => (
+          <g key={x}>
+            <circle cx={x} cy={y} r={r} fill={dark} strokeDasharray="3 3" strokeWidth="6" />
+            <circle cx={x} cy={y} r={r * .65} fill={light} />
+            <circle cx={x} cy={y} r="5" fill={orange} />
+          </g>
+        ))}
+      </g>}
+      {type === 'payload-parser' && <g>
+        <path d="M40 43h120l-10 69H50z" fill={metal} />
+        <rect x="57" y="55" width="86" height="36" rx="4" fill="#25362c" />
+        <path d="M67 64h20m-20 8h34m-34 8h47m10-15h9m-9 15h9"
+          fill="none" stroke="#a1bc86" strokeWidth="3" />
+        <path d="M62 101h76" stroke={dark} strokeDasharray="5 4" />
+      </g>}
+      {type === 'and-or-gate' && <g>
+        <rect x="43" y="35" width="114" height="81" rx="7" fill={metal} />
+        {[51, 67, 83, 99].map(y => <path key={y} d={`M30 ${y}h42`} stroke={dark} strokeWidth="6" />)}
+        <path d="M71 47h28a29 29 0 0 1 0 58H71z" fill="#38483c" />
+        <circle cx="100" cy="76" r="12" fill={state.value === true ? '#a5d27d' : '#6a7660'} />
+        <path d="M128 76h41" stroke={dark} strokeWidth="7" />
+      </g>}
+      {type === 'relief-valve' && <g>
+        <path d="M26 83h51V58h46v25h51v21H26z" fill={metal} />
+        <path d="M82 72h36V35H82z" fill={dark} />
+        <path d="M88 44h24l-24 8h24l-24 8h24l-24 8h24" fill="none" stroke={light} strokeWidth="3" />
+        <path d="M74 33h52v10H74z" fill={orange} />
+        <circle cx="100" cy="91" r="11" fill={active ? orange : light} />
+      </g>}
+      {type === 'relay' && <g>
+        <rect x="45" y="37" width="111" height="77" rx="7" fill={metal} />
+        <rect x="69" y="52" width="37" height="52" rx="6" fill="#3f4740" />
+        <path d="M88 78V56" stroke={orange} strokeWidth="9" strokeLinecap="round"
+          style={{ transform: `rotate(${state.on ? 32 : -32}deg)` }} className="relay-lever" />
+        <circle cx="88" cy="78" r="6" fill={light} />
+        <circle cx="127" cy="69" r="10" fill={state.on ? '#b1db7a' : '#635949'}
+          className={state.on ? 'relay-lamp on' : 'relay-lamp'} />
+        <path d="M117 94h20" stroke={dark} strokeDasharray="4 3" />
+      </g>}
+      {type === 'pressure-gauge' && <PressureDial reading={reading} config={config} />}
     </g>
   </svg>;
 }
@@ -76,10 +150,22 @@ export const MachineNode=memo(function MachineNode({type,data,selected,isConnect
 
 export function ConveyorEdge(props){
   const [path]=getSmoothStepPath({...props,borderRadius:20});
+  const glow = useRef(null);
+  const pulse = props.data?.pulse;
+  useEffect(() => {
+    if (!pulse || !glow.current) return;
+    const remaining = 400 - (Date.now() - pulse.receivedAt);
+    if (remaining <= 0) return;
+    const animation = glow.current.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: remaining, easing: 'ease-out',
+    });
+    return () => animation.cancel();
+  }, [pulse]);
   return <g className={props.data?.moving?'belt moving':'belt'}>
     <BaseEdge path={path} interactionWidth={28} style={{stroke:props.selected?'#ffd878':'#34352c',strokeWidth:22}}/>
     <path d={path} fill="none" stroke="#aba797" strokeWidth="17"/>
     <path d={path} fill="none" stroke="#5c6154" strokeWidth="12"/>
     <path className="rollers" d={path} fill="none" stroke="#c5c0aa" strokeWidth="10" strokeDasharray="3 13"/>
+    <path ref={glow} className="belt-glow" d={path} fill="none" stroke="#ffdf75" strokeWidth="8" opacity="0" />
   </g>;
 }

@@ -1,6 +1,7 @@
-import React,{useEffect,useRef} from 'react';
+import React,{useEffect,useRef,useState} from 'react';
 import {Handle,Position} from '@xyflow/react';
-import {equipment} from './FactoryEquipment';
+import {equipment, MachineArt} from './FactoryEquipment';
+import registry from 'nexusflow-nodes';
 
 const steel=['#22292b','#707d7e','#dee4db','#9ca6a1','#555e5b','#303836','#717b74'];
 const paint=['#242f30','#455c5d','#83978d','#506961','#384b46','#263733'];
@@ -63,7 +64,7 @@ function beacon(c,t,v,lit){
   c.restore();
 }
 const renderers={sensor:turbine,movingAverage:drums,transform:drums,threshold:valve,alert:beacon};
-export default function PlantMachine({type,data,isConnectable}){
+function LegacyMachine({type,data,isConnectable}){
   const ref=useRef(null),read=useRef(data);read.current=data;
   useEffect(()=>{const canvas=ref.current,c=canvas.getContext('2d');let frame,angle=0,last=0,opening=0,previous=null;
     const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -96,4 +97,63 @@ export default function PlantMachine({type,data,isConnectable}){
     {data.testReading&&<output className="floor-output">{data.testReading}</output>}
     {type!=='alert'&&<Handle id="out" type="source" position={Position.Right} isConnectable={isConnectable}/>}
   </div>;
+}
+
+function Cooldown({until}) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    setNow(Date.now());
+    if (!until || until <= Date.now()) return;
+    const timer = setInterval(() => {
+      const time = Date.now();
+      setNow(time);
+      if (time >= until) clearInterval(timer);
+    }, 200);
+    return () => clearInterval(timer);
+  }, [until]);
+  return until > now ? `Cooldown · ${((until - now) / 1000).toFixed(1)} s` : 'Ready';
+}
+
+function MachineOutput({type, state}) {
+  if (!state) return 'Waiting for live signal';
+  if (state.error) return state.error;
+  if (type === 'relay') return state.on ? 'Relay ON' : 'Relay OFF';
+  if (type === 'and-or-gate') return state.value ? 'Gate open' : 'Gate closed';
+  if (type === 'relief-valve' && state.cooldownUntil) return <Cooldown until={state.cooldownUntil} />;
+  if (type === 'notification-dispatcher') return ({ sent: 'Message sent', failed: 'Dispatch failed', unavailable: 'Provider unavailable', 'rate-limited': 'Rate limited', cancelled: 'Dispatch cancelled' })[state.status] || state.status;
+  const value = typeof state.value === 'number'
+    ? Number(state.value.toFixed(2)).toLocaleString()
+    : state.value == null ? '—' : String(state.value);
+  const reading = [value, state.unit, state.zone].filter(Boolean).join(' ');
+  return type === 'payload-parser' ? `${reading} · ${state.dropped} dropped` : reading;
+}
+
+export default function PlantMachine(props) {
+  const {type, data, isConnectable, selected} = props;
+  if (Object.hasOwn(renderers, type)) return <LegacyMachine {...props} />;
+  const definition = registry.resolveNode(type);
+  const state = data.liveState;
+  return (
+    <div className={`floor-machine plant-machine ${selected ? 'picked' : ''}`}
+      style={{width: (data.displayWidth || 288) * .78}}>
+      {definition.inputs.map((port, index) => {
+        const label = definition.inputs.length > 1 ? `Input ${index + 1}` : 'Input';
+        const top = definition.inputs.length > 1 ? `${29 + index * 10}%` : undefined;
+        return (
+          <React.Fragment key={port}>
+            <Handle id={port} type="target" position={Position.Left} isConnectable={isConnectable}
+              style={{top}} title={label} aria-label={label} />
+            {top && <span className="factory-port-number" style={{top}} aria-hidden="true">{index + 1}</span>}
+          </React.Fragment>
+        );
+      })}
+      <MachineArt type={type} config={data} state={state} reading={state?.value} active={state?.status === 'sent'} />
+      <div className="plant-tag">{definition.label}{data.label !== definition.label && <small>{data.label}</small>}</div>
+      <output className="floor-output" aria-live="off"><MachineOutput type={type} state={state} /></output>
+      {definition.outputs.map(port => (
+        <Handle key={port} id={port} type="source" position={Position.Right} isConnectable={isConnectable}
+          title="Output" aria-label="Output" />
+      ))}
+    </div>
+  );
 }

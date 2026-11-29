@@ -14,6 +14,8 @@ const alertSchema = new mongoose.Schema(
       default: null,
       index: true,
     },
+    nodeId: String,
+    ruleName: String,
     deviceId: {
       type: String,
       required: [true, 'deviceId is required'],
@@ -31,6 +33,9 @@ const alertSchema = new mongoose.Schema(
       type: Number,
       default: null,
     },
+    observedValue: mongoose.Schema.Types.Mixed,
+    notificationProvider: { type: String, enum: ['telegram', 'discord'] },
+    deliveryStatus: { type: String, enum: ['pending', 'sent', 'failed', 'cancelled'] },
     thresholdValue: {
       type: Number,
       default: null,
@@ -47,6 +52,7 @@ const alertSchema = new mongoose.Schema(
       default: 'unresolved',
       index: true,
     },
+    acknowledgedAt: { type: Date, default: null },
     resolvedAt: {
       type: Date,
       default: null,
