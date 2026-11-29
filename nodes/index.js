@@ -19,6 +19,7 @@ const definitions = [
   require('./processor/gearbox'),
   require('./processor/payload-parser'),
   require('./logic/and-or-gate'),
+  require('./logic/relief-valve'),
 ];
 
 const byType = new Map(definitions.map(node => [node.type, node]));
