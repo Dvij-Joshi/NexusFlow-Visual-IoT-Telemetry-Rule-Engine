@@ -73,7 +73,7 @@ export default function CircuitTest({ monitor, nodes, edges, validation, onTrace
           value = history.reduce((sum,v) => sum + v, 0) / history.length;
           next = { ...input, [field]: value };
         }
-        trace[node.id] = node.type === 'alert' ? data.message || 'Alert triggered' : field + ' · ' + Number(value).toFixed(1);
+        trace[node.id] = node.type === 'alert' ? data.message || 'Alert triggered' : value === undefined ? `${field} · idle` : field + ' · ' + Number(value).toFixed(1);
         if (node.type === 'threshold' && !comparisons[data.operator || '>']?.(value, Number(data.value ?? 80))) {
           trace[node.id] += ' · valve closed';
           continue;

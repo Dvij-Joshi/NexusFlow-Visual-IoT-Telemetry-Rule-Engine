@@ -22,6 +22,7 @@ export const deleteDevice = (deviceId) => api.delete(`/devices/${deviceId}`);
 
 // Telemetry Ingestion & Retrieval APIs
 export const ingestTelemetry = (data) => api.post('/telemetry', data);
+export const ingestMetric = (data) => api.post('/ingest', data);
 export const ingestBatchTelemetry = (batch) => api.post('/telemetry/batch', { batch });
 export const getRecentTelemetry = (deviceId, limit = 50) =>
   api.get(deviceId ? `/telemetry/${deviceId}?limit=${limit}` : `/telemetry?limit=${limit}`);

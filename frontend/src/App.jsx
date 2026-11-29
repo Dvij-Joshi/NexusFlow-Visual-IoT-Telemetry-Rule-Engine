@@ -1,5 +1,5 @@
 import React,{useState,useEffect,useRef,useCallback} from 'react';
-import {Activity,Factory,Radio,X} from 'lucide-react';
+import {Activity,Factory,Radio,ShieldCheck,X} from 'lucide-react';
 import AccountProfile from './AccountProfile';
 import FlowCanvas from './components/GraphEditor/FlowCanvas';
 import DeviceBar from './components/Dashboard/DeviceBar';
@@ -7,6 +7,7 @@ import DeviceTrends from './components/Dashboard/DeviceTrends';
 import SimulatorControls from './components/Dashboard/SimulatorControls';
 import AlertsFeed from './components/Dashboard/AlertsFeed';
 import LiveTelemetryChart from './components/Dashboard/LiveTelemetryChart';
+import CheckSimulation from './components/Dashboard/CheckSimulation';
 import {socket} from './services/socket';
 import {getAlerts,getHealth,getRecentTelemetry,getWorkflowById} from './services/api';
 
@@ -17,7 +18,8 @@ function merge(rows,existing){
 }
 
 export default function App({account,onLogout,sessionError}){
-  const [monitor,setMonitor]=useState(false);
+  const [view,setView]=useState('floor');
+  const monitor=view==='monitor';
   const [source,setSource]=useState('circuit');
   const [sensor,setSensor]=useState('');
   const [testFeed,setTestFeed]=useState({equipment:[],samples:[],running:false,latched:''});
@@ -74,19 +76,21 @@ export default function App({account,onLogout,sessionError}){
   },[monitor]);
   const updateAlert = row => setAlerts(prev=>[row,...prev.filter(a=>a.alertId!==row.alertId)].slice(0,100));
   const register=useCallback(value=>{editor.current=value;},[]);
-  const enterTest=()=>{setMonitor(true);if(editor.current?.isDirty)editor.current.handleSave(false);};
+  const enterTest=()=>{setView('monitor');if(editor.current?.isDirty)editor.current.handleSave(false);};
   return <div className="h-screen flex flex-col overflow-hidden bg-slate-950 text-slate-100">
     <header className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 border-b border-slate-800">
       <a href="/" className="flex items-center gap-2 font-bold"><Radio size={19}/>NexusFlow</a>
       <nav className="flex gap-1 bg-slate-950 p-1">
-        <button aria-pressed={!monitor} onClick={()=>setMonitor(false)} className="px-3 py-1 flex items-center gap-2"><Factory size={16}/>Factory floor</button>
-        <button aria-pressed={monitor} onClick={enterTest} className="px-3 py-1 flex items-center gap-2"><Activity size={16}/>Test &amp; monitor</button>
+        <button aria-pressed={view==='floor'} onClick={()=>setView('floor')} className="px-3 py-1 flex items-center gap-2"><Factory size={16}/>Factory floor</button>
+        <button aria-pressed={view==='monitor'} onClick={enterTest} className="px-3 py-1 flex items-center gap-2"><Activity size={16}/>Test &amp; monitor</button>
+        <button aria-pressed={view==='check'} onClick={()=>setView('check')} className="px-3 py-1 flex items-center gap-2"><ShieldCheck size={16}/>Check simulation</button>
       </nav><small className="font-mono">MongoDB {db} · WebSocket {connected?'live':'offline'}</small>
       <AccountProfile account={account} onLogout={onLogout} error={sessionError}/>
     </header>
     {sessionError && <p role="alert">{sessionError}</p>}
     {toast && <div className="plant-popup" role={toast.type==='alert'||toast.type==='error'?'alert':'status'}><div><strong>{toast.type==='alert'?'Alarm triggered':toast.type==='error'?'Connection notice':'Workflow update'}</strong><p>{toast.message}</p></div><button aria-label="Dismiss notification" onClick={()=>setToast(null)}><X size={16}/></button></div>}
     <main className={'flex flex-1 min-h-0 flex-col relative '+(monitor?'monitor-page':'overflow-hidden')}>
+      {view==='check' ? <CheckSimulation onNotify={notify}/> : <>
       <FlowCanvas onTestFeed={setTestFeed} account={account} monitor={monitor} onNotify={notify} onActiveWorkflowsUpdated={deployed} onRegisterSaveHandler={register}/>
       {monitor && <section className="reading-room"><header><h2>Connected devices &amp; live readings</h2><span>{source==='circuit'?(testFeed.running?'Test running':testFeed.samples.length?'Test stopped':'Test ready'):(connected?'Live connection online':'Live connection offline')}</span>
         <p>Choose the circuit test or inspect telemetry from registered hardware.</p></header>
@@ -105,6 +109,7 @@ export default function App({account,onLogout,sessionError}){
         <SimulatorControls/>
         <AlertsFeed onUpdate={updateAlert} alerts={device?alerts.filter(a=>a.deviceId===device):alerts}/></div></>}
       </section>}
+      </>}
     </main>
   </div>;
 }

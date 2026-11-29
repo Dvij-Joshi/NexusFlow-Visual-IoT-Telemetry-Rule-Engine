@@ -122,6 +122,14 @@ Backend integration tests require MongoDB. The authentication integration test u
 
 ## Change record
 
+### 2026-11-29 — All-Components System Test template, Check Simulation view & unified compiler support
+
+- Added `All-Components System Test` (`all-components-system-test`) to `frontend/src/utils/workflowTemplates.js` wiring all 23 registered node definitions in `nodes/index.js` across three connected lanes (thermal logic/actuation, simulated field buses & heartbeat tracking, and DHT22/JSON parser/MQTT) with clean non-crossing pipe spacing.
+- Added dedicated **`Check simulation`** view (`frontend/src/components/Dashboard/CheckSimulation.jsx`) in `frontend/src/App.jsx` plus `ingestMetric` in `frontend/src/services/api.js`. It deploys `All-Components System Test`, runs a 4-phase live stimulus sequence across HTTP + Socket.IO, and renders a multi-column comparison matrix (`Component / Node`, `Input / Stimulus`, `Intended Value`, `Actual Simulation Value`, `Status`).
+- Updated `backend/src/compiler/inputGraph.js` so mixed graphs containing both `InputMachine` and `PlantMachine` nodes support `compileMulti` (`and-or-gate`), `setState` live broadcasts with `workflowId` + `graphId`, `edge-pulse` events, legacy `sensor`/`movingAverage` value normalization, and optional chaining on Mongoose DB heartbeat writes.
+- Updated `frontend/src/components/GraphEditor/CircuitTest.jsx` to display `idle` instead of `NaN` when a `sensor` uses a custom non-simulated field during browser test runs.
+- Verified after final edit: `npm --prefix frontend test` (17/17 passed), `npm --prefix frontend run build` (clean build), `npm --prefix backend test` against local MongoDB (6 suites, 73/73 passed), and live end-to-end Playwright browser run of `Check simulation` reporting **26/26 PASS** across all 23 node types with 0 console errors.
+
 ### 2026-11-29 — Logic-factory & input-infrastructure integration
 
 - Merged `feature/logic-factory` (`gearbox`, `payload-parser`, `and-or-gate`, `relief-valve`, `relay`, `notification-dispatcher`, `pressure-gauge`, live instrument/alert integration, and `AGENTS.md` delegation rules) with `origin/main` input-infrastructure nodes and compiler.
