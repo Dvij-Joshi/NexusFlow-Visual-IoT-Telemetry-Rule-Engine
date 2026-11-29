@@ -141,3 +141,5 @@ Backend integration tests require MongoDB. The authentication integration test u
 Branch-based stream routing now preserves target handles for multi-input processors. Each traversed edge publishes a factory-scoped pulse. Legacy machines publish changed readings. The graph-events Jest regression passed, including redeployment teardown.
 
 - Added nodes/processor/gearbox.js to the shared registry. Convert readings using scale, offset, and unit presets.
+
+- Added nodes/processor/payload-parser.js to the shared registry. Extract JSON paths, CSV columns, or regex captures and count rejected inputs.
