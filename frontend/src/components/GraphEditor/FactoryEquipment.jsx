@@ -1,12 +1,11 @@
 import React, {memo} from 'react';
 import {Handle, Position, BaseEdge, getSmoothStepPath} from '@xyflow/react';
 
-export const equipment = {
-  sensor: ['Turbine', 'Turbine sensor'],
-  movingAverage: ['Filter drum', 'Rolling average'],
-  threshold: ['Trip valve', 'Threshold switch'],
-  alert: ['Alarm tower', 'Alert beacon'],
-};
+import registry from 'nexusflow-nodes';
+
+export const equipment = Object.fromEntries(
+  registry.definitions.map(node => [node.type, [node.label, node.description]])
+);
 
 function Gauge({x,y,reading}) {
   return <g transform={`translate(${x} ${y})`}>

@@ -9,6 +9,7 @@ import {
 } from '@xyflow/react';
 import ProcessYard from './ProcessYard';
 import PlantMachine from './PlantMachine';
+import registry from 'nexusflow-nodes';
 import CircuitTest from './CircuitTest';
 import { ConveyorEdge } from './FactoryEquipment';
 import NodeSidebar from './NodeSidebar';
@@ -128,7 +129,11 @@ function FlowCanvasInner({ account, monitor, onTestFeed, onNotify, onActiveWorkf
   }, [selectedNodeId, selectedEdgeId, deleteSelected, duplicateNode, onNotify]);
 
   // Register custom node types with React Flow
-  const nodeTypes = useMemo(() => Object.fromEntries(['sensor','movingAverage','transform','threshold','alert'].map(type => [type, PlantMachine])), []);
+  const nodeTypes = useMemo(() => {
+    const components = { PlantMachine };
+    return Object.fromEntries([...registry.definitions, { type: 'transform', component: 'PlantMachine' }]
+      .map(node => [node.type, components[node.component]]));
+  }, []);
 
   const edgeTypes = useMemo(() => ({ conveyor: ConveyorEdge }), []);
 
@@ -404,12 +409,7 @@ function FlowCanvasInner({ account, monitor, onTestFeed, onNotify, onActiveWorkf
       <JsonExportModal
         isOpen={isExportOpen}
         onClose={() => setIsExportOpen(false)}
-        name={name}
-        description={description}
-        isActive={isActive}
-        nodes={nodes}
-        edges={edges}
-        validation={validation}
+        workflow={{ workflowId: workflowId || undefined, name, description, isActive, nodes, edges }}
       />
     </div>
   );

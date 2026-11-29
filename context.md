@@ -122,6 +122,12 @@ Backend integration tests require MongoDB. The authentication integration test u
 
 ## Change record
 
+### 2026-11-29 — Shared node contract
+
+- Root `nodes/` defines node metadata, payload and socket types, and the four existing RxJS operators. The compiler resolves saved types through the registry. FlowCanvas and FactoryEquipment consume its renderer keys and labels through the Vite alias. See `docs/NODE_CONTRACT.md` for extension steps.
+- Fixed the canvas-to-export-modal workflow prop so the current circuit opens as JSON.
+- Verified 17 frontend tests, production build, and a compiler smoke test covering legacy type names, device filtering, smoothing, threshold and alert output. Headless Edge rendered four nodes, opened their JSON and sent the four-node, three-edge save request against a mocked API. Database persistence was not exercised.
+
 ### 2026-11-29 — Project context, Git workflow instructions, and graph update
 
 - Added root `context.md` to document product behavior, architecture, authentication, development commands, testing, and known verification limits.

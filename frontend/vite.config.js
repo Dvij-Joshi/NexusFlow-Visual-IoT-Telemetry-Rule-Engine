@@ -1,9 +1,15 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { fileURLToPath } from 'node:url';
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  build: { rollupOptions: { input: ['index.html', 'studio/index.html'] } },
+  resolve: { alias: { 'nexusflow-nodes': fileURLToPath(new URL('../nodes/index.js', import.meta.url)) } },
+  optimizeDeps: { include: ['nexusflow-nodes'] },
+  build: {
+    commonjsOptions: { include: [/node_modules/, /[\\/]nodes[\\/]/] },
+    rollupOptions: { input: ['index.html', 'studio/index.html'] },
+  },
   plugins: [react()],
   server: {
     port: 5173,
