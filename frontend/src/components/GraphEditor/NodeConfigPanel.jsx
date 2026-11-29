@@ -10,6 +10,7 @@ import {
   Sliders,
 } from 'lucide-react';
 import { getDevices } from '../../services/api';
+import registry from 'nexusflow-nodes';
 
 const STANDARD_FIELDS = ['temperature', 'pressure', 'vibration', 'humidity', 'voltage', 'current'];
 
@@ -110,6 +111,16 @@ export default function NodeConfigPanel({ node, onUpdate, onDelete, onClose }) {
         </div>
 
         {/* SENSOR CONFIGURATION */}
+        {Object.entries(registry.resolveNode(node.type)?.fields || {}).map(([key,field])=>{
+          const value=data[key] ?? field.default;
+          return <label key={key} className="grid gap-1">{key}
+            {field.options ? <select value={value} onChange={e=>handleChange(key,e.target.value)}>
+              {field.options.map(opt=><option key={opt}>{opt}</option>)}</select> :
+              typeof field.default==='boolean' ? <input type="checkbox" checked={value} onChange={e=>handleChange(key,e.target.checked)}/> :
+              <input type={typeof field.default==='number'?'number':'text'} min={field.min} max={field.max} value={value}
+                onChange={e=>handleChange(key,typeof field.default==='number'?Number(e.target.value):e.target.value)}/>}
+          </label>;
+        })}
         {isSensor && (
           <div className="space-y-3.5 pt-2 border-t border-slate-800/80">
             <div className="space-y-1.5">

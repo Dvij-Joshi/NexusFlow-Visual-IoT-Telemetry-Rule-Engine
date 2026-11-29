@@ -57,6 +57,13 @@ app.get('/api/health', (req, res) => {
 });
 
 // API Routes
+app.post('/api/sim/:deviceId/anomaly', (req,res)=>{
+  const {magnitude,durationMs}=req.body || {};
+  if(!Number.isFinite(magnitude)||!Number.isInteger(durationMs)||durationMs<1||durationMs>2147483647)
+    return res.status(400).json({error:'Expected finite magnitude and positive durationMs'});
+  require('./compiler/inputGraph').anomaly(req.factoryId,req.params.deviceId,magnitude,durationMs);
+  res.sendStatus(204);
+});
 app.post('/api/ingest', async (req,res) => {
   try {
     await require('./services/metricIngest').ingest(req.body, req.factoryId);

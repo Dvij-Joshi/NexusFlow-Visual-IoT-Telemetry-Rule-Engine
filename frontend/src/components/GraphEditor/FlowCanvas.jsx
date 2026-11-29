@@ -9,6 +9,7 @@ import {
 } from '@xyflow/react';
 import ProcessYard from './ProcessYard';
 import PlantMachine from './PlantMachine';
+import InputMachine from './InputMachine';
 import registry from 'nexusflow-nodes';
 import CircuitTest from './CircuitTest';
 import { ConveyorEdge } from './FactoryEquipment';
@@ -130,7 +131,7 @@ function FlowCanvasInner({ account, monitor, onTestFeed, onNotify, onActiveWorkf
 
   // Register custom node types with React Flow
   const nodeTypes = useMemo(() => {
-    const components = { PlantMachine };
+    const components = { PlantMachine, InputMachine };
     return Object.fromEntries([...registry.definitions, { type: 'transform', component: 'PlantMachine' }]
       .map(node => [node.type, components[node.component]]));
   }, []);
@@ -290,9 +291,9 @@ function FlowCanvasInner({ account, monitor, onTestFeed, onNotify, onActiveWorkf
   };
 
   const [trace, setTrace] = useState(null);
-  const visibleNodes = useMemo(() => trace ? nodes.map(node => ({
-    ...node, data: { ...node.data, plant: trace.plant, testReading: trace[node.id] || 'Waiting for signal' },
-  })) : nodes, [nodes, trace, monitor]);
+  const visibleNodes = useMemo(() => nodes.map(node => ({
+    ...node, data: { ...node.data, graphId:workflowId, ...(trace && {plant:trace.plant,testReading:trace[node.id] || 'Waiting for signal'}) },
+  })), [nodes, trace, workflowId]);
 
   // Keep existing saved layouts inside the yard, including older vertical circuits.
   const yard = useMemo(() => {

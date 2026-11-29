@@ -29,6 +29,12 @@ class StreamCompiler {
     let currentStream$ = ingress$.asObservable();
 
     const context = { filter, map, alertService, factoryId: workflow.factoryId, workflowId };
+    if (parsed.nodes.some(node => resolveNode(node.type)?.component === 'InputMachine')) {
+      const subscription = require('./inputGraph').compileInputs(parsed, ingress$, context);
+      const pipeline = { ingress$, subscription, workflow };
+      this.activePipelines.set(workflowId, pipeline);
+      return pipeline;
+    }
     for (const node of parsed.nodes) {
       const definition = resolveNode(node.type);
       if (definition) currentStream$ = definition.compile(currentStream$, node.data, context);

@@ -16,6 +16,7 @@ const definitions = [
   define('movingAverage', 'processor', 'Transform', 'Filter drum', 'Rolling average', ['field', 'windowSize']),
   define('threshold', 'processor', 'Condition', 'Trip valve', 'Threshold switch', ['field', 'operator', 'value']),
   define('alert', 'sink', 'Action', 'Alarm tower', 'Alert beacon', ['message', 'severity']),
+  require('./source/simulated-sensor'),
 ];
 
 const byType = new Map(definitions.map(node => [node.type, node]));

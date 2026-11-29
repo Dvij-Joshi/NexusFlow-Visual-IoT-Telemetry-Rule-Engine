@@ -1,4 +1,5 @@
 import { MachineArt, equipment } from './FactoryEquipment';
+import registry from 'nexusflow-nodes';
 import React, { useState, useMemo } from 'react';
 import {
   Cpu,
@@ -54,6 +55,9 @@ const NODE_DEFINITIONS = [
     bg: 'bg-rose-950/20 hover:bg-rose-950/40',
     badge: 'Action',
   },
+  ...registry.definitions.filter(n=>n.component==='InputMachine').map(n=>({
+    ...n,title:n.label,badge:n.category,color:'text-cyan-400',bg:'bg-cyan-950/20',border:'border-cyan-800/80',
+  })),
 ];
 
 export default function NodeSidebar({ onAddNode }) {
@@ -112,7 +116,7 @@ export default function NodeSidebar({ onAddNode }) {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              aria-label="Filter node library" placeholder="Find equipment…"
+              aria-label="Filter node library" placeholder="Find equipmentâ€¦"
               className="w-full bg-slate-950/80 border border-slate-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-600 focus:outline-none focus:border-cyan-500 transition"
             />
           </div>

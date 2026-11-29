@@ -122,6 +122,10 @@ Backend integration tests require MongoDB. The authentication integration test u
 
 ## Change record
 
+### feat: deploy simulated sensor sources
+
+- Added the simulator, per-factory anomaly endpoint, edge-aware input graph execution, registry-driven input palette, inspector and live machine display. Jest verified spike application and timer teardown.
+
 ### 2026-11-29 — Input infrastructure
 
 - Added loopback Mongo/Mosquitto Compose services, idempotent metric collection setup, bounded batched writes, authenticated HTTP and Socket.IO metric ingestion. Existing field-based readings use private_telemetry. Metric documents use telemetry with BSON Date ts and device/metric meta. Payload values now support text, boolean and JSON.

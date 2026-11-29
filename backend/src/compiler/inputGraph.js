@@ -1,0 +1,40 @@
+const rx = require('rxjs');
+const { resolveNode } = require('../../../nodes');
+const { getIO } = require('../sockets/socketServer');
+const spikes = new Map();
+function anomaly(factory, device, magnitude, duration) {
+  const key = JSON.stringify([factory,device]);
+  clearTimeout(spikes.get(key)?.timer);
+  spikes.set(key,{magnitude,timer:setTimeout(()=>spikes.delete(key),duration).unref()});
+}
+
+function compileInputs(parsed, ingress, base) {
+  const lifetime = new rx.Subscription();
+  const streams = new Map(parsed.nodes.map(n=>[n.id,new rx.Subject()]));
+  try {
+    for (const node of [...parsed.nodes].reverse()) {
+      const def = resolveNode(node.type);
+      const config = {...def?.defaults,...node.data};
+      const broadcast = (type, fields) => getIO()?.to('factory:'+base.factoryId).emit(type,
+        {...fields,type,graphId:base.workflowId,nodeId:node.id});
+      const ctx = {...base,rx,broadcast,spike:device=>spikes.get(JSON.stringify([base.factoryId,device]))?.magnitude || 0};
+      const parents = node.incoming.map(edge=>{
+        const source = streams.get(edge.sourceId);
+        const parent = resolveNode(parsed.nodeMap.get(edge.sourceId).type);
+        return parent?.outputs.length>1 && edge.sourceHandle
+          ? source.pipe(rx.filter(p=>p.metric===edge.sourceHandle)) : source;
+      });
+      const input = parents.length ? rx.merge(...parents) : ingress;
+      const output = def ? def.compile(input,config,ctx) : input;
+      lifetime.add(output.subscribe({
+        next(p){
+          if(def?.component==='InputMachine') broadcast('node-state',{value:p.value,unit:p.unit});
+          streams.get(node.id).next(p);
+        },
+        error(err){broadcast('node-state',{state:'error'});console.error('[Input graph]',node.id,err.message);}
+      }));
+    }
+    return lifetime;
+  } catch(err) { lifetime.unsubscribe();throw err; }
+}
+module.exports={compileInputs,anomaly};

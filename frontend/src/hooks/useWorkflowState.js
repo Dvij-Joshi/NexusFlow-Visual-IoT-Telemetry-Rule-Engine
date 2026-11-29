@@ -1,5 +1,6 @@
 import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { applyNodeChanges, applyEdgeChanges, addEdge } from '@xyflow/react';
+import registry from 'nexusflow-nodes';
 import { isValidConnection, validateWorkflow } from '../utils/workflowValidator';
 
 
@@ -236,7 +237,8 @@ export function useWorkflowState(accountOrState = {}, maybeInitialState = {}) {
         };
         break;
       default:
-        defaultData = { label: `${type} node` };
+        const def=registry.resolveNode(type);
+        defaultData = { label: def?.label || type, ...def?.defaults };
     }
 
     const newNode = {
