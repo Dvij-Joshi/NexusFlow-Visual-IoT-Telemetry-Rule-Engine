@@ -1,0 +1,131 @@
+# NexusFlow project context
+
+Last updated on 2026-11-29.
+
+## Required contributor workflow
+
+Read this file at task start and before pulling commits. Inspect local changes, fetch the intended branch, and compare incoming context and code changes before integrating them. Read this file again after pulling.
+
+Before committing and pushing, update this file to describe the changes, affected files, checks performed, and remaining issues. Include the update with the implementation commit. Check that it covers all outgoing commits before pushing. Follow the full procedure in root `AGENTS.md`.
+
+## Purpose and product
+
+NexusFlow is a visual IoT telemetry and rule engine. Users create private factory accounts, build connected processing circuits on a 2D factory floor, simulate the circuit, and monitor connected device telemetry and alerts.
+
+The default example connects a turbine temperature sensor to a five-sample moving average, an overheat threshold above 80 degrees Celsius, and an alert action. The browser circuit and the backend workflow compiler have separate execution paths.
+
+## Application structure
+
+| Location | Responsibility |
+| --- | --- |
+| `frontend/index.html`, `frontend/src/landing.js`, `frontend/src/landing.css` | Public landing page and responsive navigation |
+| `frontend/studio/index.html`, `frontend/src/main.jsx` | React studio entry point |
+| `frontend/src/FactoryAccess.jsx`, `frontend/src/auth.css` | Session lookup, registration, login, confirmation password, and authentication styling |
+| `frontend/src/AccountProfile.jsx` | Profile dialog with account email, private workspace, and sign-out |
+| `frontend/src/App.jsx` | Studio header, factory/test navigation, telemetry sources, alerts, and notifications |
+| `frontend/src/components/GraphEditor/` | Factory canvas, equipment, configuration, simulation, sound, and JSON export |
+| `frontend/src/components/CustomNodes/` | Sensor, moving average, transform, threshold, and alert node presentations |
+| `frontend/src/hooks/useWorkflowState.js` | Graph editing state and local draft persistence |
+| `frontend/src/utils/` | Workflow validation and serialization |
+| `frontend/src/components/Dashboard/` | Device selection, telemetry charts, alerts, and simulator controls |
+| `frontend/src/services/` | Axios API client and Socket.IO client |
+| `backend/src/server.js` | Express middleware, authentication, routes, database startup, and active pipeline restoration |
+| `backend/src/routes/`, `backend/src/controllers/` | Devices, telemetry, workflows, and alerts API handling |
+| `backend/src/compiler/` | Graph parsing and RxJS stream compilation |
+| `backend/src/services/` | Authentication, telemetry ingestion, and alert lifecycle |
+| `backend/src/models/` | Workflow, device, telemetry, and alert MongoDB models |
+| `backend/src/sockets/socketServer.js` | Authenticated socket connections and scoped broadcasts |
+| `backend/src/scripts/` | Seed data and mock telemetry generator |
+| `backend/tests/`, `frontend/src/utils/__tests__/` | Backend integration/pipeline checks and frontend workflow checks |
+| `graphify-out/` | Generated project graph and analysis output, which may need regeneration after code changes |
+
+## Technology and execution
+
+- Frontend uses React 18, Vite 6, React Flow through `@xyflow/react`, Recharts, Lucide, Axios, Socket.IO client, and Tailwind tooling.
+- Backend uses Node.js CommonJS, Express 4, Mongoose 8, RxJS 7, and Socket.IO 4.
+- MongoDB stores account/session data, devices, workflows, telemetry, and alerts.
+- Frontend is a Vite multi-page build with public `/` and protected `/studio/` entry points.
+- Dependency versions and commands are defined separately in `frontend/package.json` and `backend/package.json`. Both directories have npm lockfiles.
+
+## User experience and constraints
+
+- Landing and account pages use warm cream, yellow, and burgundy styling. Studio uses industrial green, cream, and amber styling.
+- Factory floor is the circuit editing workspace. Equipment represents processing nodes with visible connections.
+- Test and monitor runs the circuit created on the factory floor. Preserve the distinction between circuit editing and testing.
+- Keep the factory environment bounded to the useful work area. Avoid unnecessary repeating scenery outside it.
+- `ProcessYard.jsx`, `PlantMachine.jsx`, `FactoryEquipment.jsx`, and the GraphEditor SVG assets provide the industrial environment and models.
+- `CircuitTest.jsx` handles browser test behavior. `usePlantSound.js` handles synthesized equipment and alarm audio. Audio should track running state and readings, and stop when testing stops or the component is disposed.
+- Monitoring exposes circuit readings and connected device readings. Circuit simulation data originates in the browser. Connected device data originates in backend ingestion and socket events. Preserve source labels and selection behavior.
+- Profile links appear for authenticated users in landing navigation, including the mobile menu, and in the studio header. The landing link opens `/studio/#profile`. The studio dialog uses the authenticated email and supports closing with Escape and signing out.
+- User preferences include using 21st.dev Magic MCP first for component searches when creating UI, keeping code modular, and checking desktop, touch, responsiveness, and accessibility when affected.
+
+## Data and processing flow
+
+1. The user edits nodes and edges in `FlowCanvas.jsx`. `useWorkflowState.js` manages draft state and local storage.
+2. Workflow utilities validate connections and serialize the graph for API persistence.
+3. Workflow controllers save graphs and the backend compiler builds executable RxJS pipelines.
+4. Telemetry ingestion persists readings and feeds processing streams. Rules can produce persisted alerts and socket notifications.
+5. The dashboard retrieves history through Axios and receives live telemetry and alert events through Socket.IO.
+6. Local circuit tests publish their equipment and samples into App state for test monitoring.
+
+## Authentication and security behavior
+
+- Public email/password registration creates a private factory account. Registration requires a password of at least 15 characters and matching confirmation in the UI.
+- `backend/src/services/auth.js` defines member, session, and authentication-attempt models. Passwords use Node crypto scrypt with per-account salts. Random session tokens are stored as SHA-256 digests.
+- Sessions last eight hours. Cookies use HttpOnly, SameSite Strict, and root path. Production adds Secure and uses the `__Host-nexus_session` cookie name.
+- Authentication attempts are rate limited using MongoDB records. Session expiry is checked during lookup as well as represented by a TTL index.
+- API writes require the expected origin and `X-Nexus-Request` header, with a dedicated bearer-token ingestion path. The Axios client supplies credentials and the request header.
+- Protected API operations and socket traffic use factory scope. Keep factory isolation when changing queries, pipelines, ingestion, or socket rooms.
+- Logout revokes the session and disconnects its sockets. The frontend handles expired sessions by returning to authentication.
+- Account-specific ingestion keys can be issued through `POST /api/auth/ingestion-key`. Treat the returned key as a secret.
+- This section records mechanisms present in code. Security behavior needs targeted verification whenever authentication or authorization changes.
+
+## API surface
+
+- `/api/auth/session`, `/api/auth/register`, `/api/auth/login`, `/api/auth/logout`, and `/api/auth/ingestion-key` handle account sessions and ingestion credentials.
+- `/api/health` reports backend status for an authenticated account.
+- `/api/devices` supports device management and metrics.
+- `/api/telemetry` supports ingestion, batch ingestion, recent readings, latest readings, history, and statistics.
+- `/api/workflows` supports graph CRUD and compilation.
+- `/api/alerts` supports alert listing, lookup, and resolution.
+- Consult route files for exact methods and parameters before modifying callers.
+
+## Local setup and commands
+
+Install dependencies with `npm ci` in both `backend` and `frontend`. Create a local `backend/.env` from `backend/.env.example` and configure a reachable MongoDB instance.
+
+Backend environment examples define `PORT` (5000), `MONGODB_URI`, `CLIENT_URL` (http://localhost:5173), `NODE_ENV`, and optional `INGESTION_KEY`. Read current authentication code before relying on legacy environment comments for machine ingestion.
+
+Frontend defaults to `/api`. `VITE_API_URL` can override the API base. Vite serves port 5173 and proxies `/api` and `/socket.io` to backend port 5000 during development. Configure production routing for both entry points, API requests, and sockets. Production session cookies require HTTPS.
+
+| Command and working directory | Purpose |
+| --- | --- |
+| `npm run dev` in `backend` | Start backend with nodemon |
+| `npm start` in `backend` | Start backend with Node |
+| `npm run dev` in `frontend` | Start Vite |
+| `npm run build` in `frontend` | Build both public and studio pages into `frontend/dist` |
+| `npm run preview` in `frontend` | Preview the compiled frontend |
+| `npm test` in `frontend` | Run workflow utility tests with Node test runner |
+| `npm test` in `backend` | Run Jest backend tests |
+| `node --test tests/auth.integration.cjs` in `backend` | Run authentication and factory-isolation integration test |
+| `npm run seed` / `npm run generate` in `backend` | Seed or generate data after reviewing script targets and credentials |
+
+Backend integration tests require MongoDB. The authentication integration test uses a randomly named test database and imports the installed frontend Socket.IO client, so install both sets of dependencies first. Read test cleanup and connection configuration before running tests against shared infrastructure.
+
+## Verification and known limits
+
+- The preceding profile implementation passed a production frontend build and headless Edge checks at 1440px and 390px widths with a simulated signed-in session. Checks covered landing profile access, studio dialog access, Escape, sign-out, and hiding guest profile links.
+- That build reported a JavaScript chunk larger than Vite's 500 kB warning threshold.
+- Those browser checks used mocked sessions. Actual database-backed authentication remains a separate integration check.
+- README contains broader product descriptions and roadmap material. Confirm implementation in source before treating a README feature description as working behavior.
+- Generated graph files may have unrelated local changes. Inspect Git status and preserve them during scoped work.
+
+## Change record
+
+### 2026-11-29 — Project context, Git workflow instructions, and graph update
+
+- Added root `context.md` to document product behavior, architecture, authentication, development commands, testing, and known verification limits.
+- Added root `AGENTS.md` requiring context review before pulls, review after integration, and context updates alongside changes before commits and pushes.
+- Updated `graphify-out/` knowledge graph to 487 nodes / 816 edges from commit `f2962403`, reflecting all files added since the previous graph build.
+- Verification: frontend tests 13/13 passed, frontend production build succeeded (known chunk-size warning). Backend tests require a running MongoDB instance and were not run.
+- Git workflow compliance relies on agents following `AGENTS.md`. No Git hooks are installed.
