@@ -18,6 +18,15 @@ function compileInputs(parsed, ingress, base) {
       const broadcast = (type, fields) => getIO()?.to('factory:'+base.factoryId).emit(type,
         {...fields,type,graphId:base.workflowId,nodeId:node.id});
       const ctx = {...base,rx,broadcast,mqtt:url=>require('../services/mqttPool').acquire(url,base.factoryId),
+        async readFeed(name, signal) {
+          const feeds = JSON.parse(process.env.HTTP_SOURCE_FEEDS || '{}');
+          if (!Object.hasOwn(feeds, name)) throw Error('Unknown feed');
+          const url = new URL(feeds[name]);
+          if (!['http:', 'https:'].includes(url.protocol)) throw Error('Invalid feed protocol');
+          const response = await fetch(url, {signal, redirect:'error'});
+          if (!response.ok) throw Error('Feed unavailable');
+          return response.json();
+        },
         recordStatus:p=>require('mongoose').connection.db.collection('devices').updateOne(
           {factoryId:base.factoryId,deviceId:p.deviceId},
           {$set:{status:p.value,lastSeen:new Date(p.meta.lastSeen)}},{upsert:true}

@@ -23,6 +23,7 @@ const definitions = [
   require('./protocol/mqtt-publisher'),
   require('./device-mgmt/heartbeat-detector'),
   require('./sensor/generic-sensor'),
+  require('./source/http-source'),
 ];
 
 const byType = new Map(definitions.map(node => [node.type, node]));

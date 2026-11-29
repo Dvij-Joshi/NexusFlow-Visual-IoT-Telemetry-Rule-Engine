@@ -122,6 +122,10 @@ Backend integration tests require MongoDB. The authentication integration test u
 
 ## Change record
 
+### HTTP intake
+
+- Added named server-configured JSON feeds and a cancellable polling source in nodes/source/http-source.js. The compiler provides readFeed. The compile test covers JSON extraction and unsubscribe cancellation.
+
 ### feat: add configurable sensor presets
 
 - Added the generic sensor, seven preset ranges, units and plate icons. Jest verified PIR values and timer teardown.
