@@ -803,6 +803,11 @@ For deployment, serve the website and API over HTTPS, set `NODE_ENV=production` 
 Run `docker compose up -d` from the repository root. MongoDB listens on localhost
 port 27017, Mosquitto on 1883 (MQTT) and 9001 (MQTT over WebSockets). The
 development broker allows anonymous connections on these loopback ports.
+Graph topics are relative to `factories/<factoryId>/`. For a receiver configured
+with `factory/+/temp`, publish a number to `factories/<factoryId>/factory/pump/temp`.
+A transmitter configured with `factory/output` publishes to
+`factories/<factoryId>/factory/output`. Set `MQTT_BROKER_URLS` to the comma-separated
+approved broker URLs and supply optional `MQTT_USERNAME` and `MQTT_PASSWORD` in the server environment.
 Run `docker compose down` to stop the services. The Mongo volume persists.
 
 For the phone bridge, run the studio and backend, then `ngrok http 5173`.

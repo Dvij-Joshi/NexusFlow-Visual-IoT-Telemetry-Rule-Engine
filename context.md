@@ -122,6 +122,10 @@ Backend integration tests require MongoDB. The authentication integration test u
 
 ## Change record
 
+### feat: publish templated MQTT readings
+
+- Added the MQTT transmitter and README topic instructions. Jest verified template substitution, payload identity and client release.
+
 ### feat: subscribe to factory MQTT topics
 
 - Added the mqtt.js backend pool and MQTT receiver with wildcard routing, JSON value paths, broker allowlist and factory topic prefixes. Jest verified parsing and subscription cleanup.

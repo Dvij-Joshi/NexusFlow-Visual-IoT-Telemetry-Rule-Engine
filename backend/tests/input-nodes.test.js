@@ -6,6 +6,14 @@ function run(type,config,input=rx.EMPTY,context=ctx) {
   return def.compile(input,{...def.defaults,...config},context);
 }
 afterEach(()=>jest.useRealTimers());
+test('MQTT publisher expands placeholders and passes the original reading',()=>{
+  const publish=jest.fn(),release=jest.fn(),received=jest.fn();
+  const mqtt=()=>({publish,release,state:()=>()=>{}});
+  const p={deviceId:'pump',value:3,ts:1};
+  run('mqtt-publisher',{payloadTemplate:'{{deviceId}} {{value}} {{ts}}'},rx.of(p),{...ctx,mqtt}).subscribe(received);
+  expect(publish).toHaveBeenCalledWith('factory/output','pump 3 1',{qos:0,retain:false});
+  expect(received.mock.calls[0][0]).toBe(p);expect(release).toHaveBeenCalled();
+});
 test('MQTT subscriber parses nested JSON and tears down',()=>{
   const release=jest.fn(),off=jest.fn(),value=jest.fn();
   const mqtt=()=>({release,state:()=>()=>{},subscribe:(_,__,receive)=>{receive('factory/pump/temp','{"reading":{"v":8}}');return off;}});

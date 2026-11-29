@@ -20,6 +20,7 @@ const definitions = [
   require('./source/phone-sensor-bridge'),
   require('./sensor/dht22'),
   require('./protocol/mqtt-subscriber'),
+  require('./protocol/mqtt-publisher'),
 ];
 
 const byType = new Map(definitions.map(node => [node.type, node]));
