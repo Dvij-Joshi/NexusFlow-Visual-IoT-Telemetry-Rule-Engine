@@ -25,6 +25,7 @@ const definitions = [
   require('./sensor/generic-sensor'),
   require('./source/http-source'),
   require('./protocol/mock-modbus'),
+  require('./protocol/mock-opc-ua'),
 ];
 
 const byType = new Map(definitions.map(node => [node.type, node]));
