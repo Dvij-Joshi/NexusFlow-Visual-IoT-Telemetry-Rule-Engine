@@ -18,6 +18,7 @@ const definitions = [
   define('alert', 'sink', 'Action', 'Alarm tower', 'Alert beacon', ['message', 'severity']),
   require('./processor/gearbox'),
   require('./processor/payload-parser'),
+  require('./logic/and-or-gate'),
 ];
 
 const byType = new Map(definitions.map(node => [node.type, node]));
