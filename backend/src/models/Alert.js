@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 
 const alertSchema = new mongoose.Schema(
   {
+    factoryId: {type:String,index:true},
     alertId: {
       type: String,
       required: true,
@@ -64,6 +65,6 @@ const alertSchema = new mongoose.Schema(
 // Compound index for common query: recent unresolved alerts for a device
 alertSchema.index({ deviceId: 1, status: 1, createdAt: -1 });
 
-const Alert = mongoose.model('Alert', alertSchema);
+const Alert = mongoose.model('Alert', alertSchema, 'private_alerts');
 
 module.exports = Alert;

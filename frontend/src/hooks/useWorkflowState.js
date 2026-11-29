@@ -2,7 +2,7 @@ import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { applyNodeChanges, applyEdgeChanges, addEdge } from '@xyflow/react';
 import { isValidConnection, validateWorkflow } from '../utils/workflowValidator';
 
-const STORAGE_KEY = 'nexusflow_active_workflow_state';
+
 
 const INITIAL_NODES = [
   {
@@ -89,13 +89,13 @@ function generateNodeId(type) {
   return `${prefix}_${Date.now().toString(36).slice(-4)}_${idCounter}`;
 }
 
-function getSavedLocalDraft() {
+function getSavedLocalDraft(STORAGE_KEY) {
   try {
     if (typeof window === 'undefined') return null;
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed && Array.isArray(parsed.nodes) && parsed.nodes.length > 0) {
+      if (parsed && Array.isArray(parsed.nodes)) {
         return parsed;
       }
     }
@@ -105,19 +105,20 @@ function getSavedLocalDraft() {
   return null;
 }
 
-export function useWorkflowState() {
-  const localDraft = useMemo(() => getSavedLocalDraft(), []);
+export function useWorkflowState(account) {
+  const STORAGE_KEY='nexusflow:draft:'+account;
+  const localDraft = useMemo(() => getSavedLocalDraft(STORAGE_KEY), [STORAGE_KEY]);
 
   const [workflowId, setWorkflowId] = useState(localDraft?.workflowId || null);
-  const [name, setName] = useState(localDraft?.name || 'Turbine Temperature Monitoring');
+  const [name, setName] = useState(localDraft?.name || 'Untitled workflow');
   const [description, setDescription] = useState(
-    localDraft?.description || 'Monitors turbine temperature with moving average and triggers alerts.'
+    localDraft?.description || ''
   );
   const [isActive, setIsActive] = useState(
     typeof localDraft?.isActive === 'boolean' ? localDraft.isActive : true
   );
-  const [nodes, setNodes] = useState(localDraft?.nodes || INITIAL_NODES);
-  const [edges, setEdges] = useState(localDraft?.edges || INITIAL_EDGES);
+  const [nodes, setNodes] = useState(localDraft?.nodes || []);
+  const [edges, setEdges] = useState(localDraft?.edges || []);
   const [selectedNodeId, setSelectedNodeId] = useState(null);
   const [selectedEdgeId, setSelectedEdgeId] = useState(null);
   const [isDirty, setIsDirty] = useState(false);

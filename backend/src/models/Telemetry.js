@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 
 const telemetrySchema = new mongoose.Schema(
   {
+    factoryId: {type:String,index:true},
     timestamp: {
       type: Date,
       default: Date.now,
@@ -56,6 +57,6 @@ telemetrySchema.pre('validate', function (next) {
   next();
 });
 
-const Telemetry = mongoose.model('Telemetry', telemetrySchema);
+const Telemetry = mongoose.model('Telemetry', telemetrySchema, 'private_telemetry');
 
 module.exports = Telemetry;

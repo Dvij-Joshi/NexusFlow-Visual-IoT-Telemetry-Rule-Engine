@@ -750,3 +750,9 @@ MIT License. See [LICENSE](LICENSE) for details.
 <p align="center">
   <b>NexusFlow — Turning IoT Data Into Intelligent Workflows.</b>
 </p>
+
+### Factory accounts
+
+Register in the studio with an email and a password of at least 15 characters. Each account owns one private factory. Existing registered users can sign in again with their original passwords. Historical shared records remain in their original MongoDB collections and are not assigned to public accounts.
+
+For deployment, serve the website and API over HTTPS, set `NODE_ENV=production` and set `CLIENT_URL` to the exact public HTTPS origin. Forward both `/api` and `/socket.io` to the backend. To issue or rotate a per-factory ingestion key, use an authenticated POST to `/api/auth/ingestion-key` with the standard browser CSRF header. Use the returned value as a Bearer credential on telemetry ingestion endpoints. The mock generator reads that credential from `INGESTION_KEY`.

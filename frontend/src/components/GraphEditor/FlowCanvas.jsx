@@ -18,7 +18,7 @@ import JsonExportModal from './JsonExportModal';
 import { useWorkflowState } from '../../hooks/useWorkflowState';
 import { createWorkflow, updateWorkflow, getWorkflows } from '../../services/api';
 
-function FlowCanvasInner({ monitor, onNotify, onActiveWorkflowsUpdated, onRegisterSaveHandler }) {
+function FlowCanvasInner({ account, monitor, onTestFeed, onNotify, onActiveWorkflowsUpdated, onRegisterSaveHandler }) {
   const reactFlowWrapper = useRef(null);
   const { screenToFlowPosition, fitView } = useReactFlow();
 
@@ -50,7 +50,7 @@ function FlowCanvasInner({ monitor, onNotify, onActiveWorkflowsUpdated, onRegist
     deleteSelected,
     resetWorkflow,
     loadWorkflow,
-  } = useWorkflowState();
+  } = useWorkflowState(account);
 
   const [isExportOpen, setIsExportOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -66,7 +66,7 @@ function FlowCanvasInner({ monitor, onNotify, onActiveWorkflowsUpdated, onRegist
           if (!workflowId && res.data.data.length > 0) {
             const hasLocalDraft =
               typeof window !== 'undefined' &&
-              localStorage.getItem('nexusflow_active_workflow_state');
+              localStorage.getItem('nexusflow:draft:'+account);
             if (!hasLocalDraft) {
               const activeWf = res.data.data.find((w) => w.isActive) || res.data.data[0];
               if (activeWf) {
@@ -243,6 +243,12 @@ function FlowCanvasInner({ monitor, onNotify, onActiveWorkflowsUpdated, onRegist
     ...node, data: { ...node.data, plant: trace.plant, testReading: trace[node.id] || 'Waiting for signal' },
   })) : nodes, [nodes, trace, monitor]);
 
+  // Keep existing saved layouts inside the yard, including older vertical circuits.
+  const yard = useMemo(() => {
+    const xs = nodes.map(n => n.position.x), ys = nodes.map(n => n.position.y);
+    return [[Math.min(-210,...xs.map(x=>x-90)),Math.min(-220,...ys.map(y=>y-90))],
+      [Math.max(1390,...xs.map(x=>x+400)),Math.max(620,...ys.map(y=>y+300))]];
+  }, [workflowId]); // fixed while the user moves equipment
   const hasSelection = Boolean(selectedNodeId || selectedEdgeId);
 
   return (
@@ -268,20 +274,25 @@ function FlowCanvasInner({ monitor, onNotify, onActiveWorkflowsUpdated, onRegist
 
       {/* Main Workspace Area (Sidebar + Canvas + Config Panel) */}
       <div className={`studio-floor flex-1 min-h-0 relative overflow-hidden ${monitor ? "bay-scene" : ""}`}>
-        <CircuitTest monitor={monitor} nodes={nodes} edges={edges} validation={validation} onTrace={setTrace} />
-        {<NodeSidebar onAddNode={(type) => {
+        <CircuitTest onTestFeed={onTestFeed} onAlert={message=>onNotify("alert",message)} monitor={monitor} nodes={nodes} edges={edges} validation={validation} onTrace={setTrace} />
+        {!monitor && <NodeSidebar onAddNode={(type) => {
           const bounds = reactFlowWrapper.current.getBoundingClientRect();
           addNode(type, screenToFlowPosition({ x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 }, { snapToGrid: true }));
         }} />}
 
         {/* Center React Flow Canvas */}
         <div ref={reactFlowWrapper} className="flex-1 min-h-0 relative h-full">
-          <ProcessYard/>
+          <ProcessYard bounds={yard}/>
           <ReactFlow
-            nodesDraggable
-            nodesConnectable
-            elementsSelectable
-            deleteKeyCode={["Backspace", "Delete"]}
+            translateExtent={yard}
+            nodeExtent={yard}
+            nodesDraggable={!monitor}
+            nodesConnectable={!monitor}
+            elementsSelectable={!monitor}
+            nodesFocusable={!monitor}
+            edgesFocusable={!monitor}
+            edgesReconnectable={!monitor}
+            deleteKeyCode={monitor ? null : ["Backspace", "Delete"]}
             snapToGrid
             snapGrid={[20, 20]}
             nodes={visibleNodes}
@@ -289,11 +300,11 @@ function FlowCanvasInner({ monitor, onNotify, onActiveWorkflowsUpdated, onRegist
             edges={edges.map(edge => ({ ...edge, type: "conveyor", animated: false, data: { ...edge.data, moving: Boolean(trace?.[edge.target]) } }))}
             onNodesChange={onNodesChange}
             onEdgesChange={onEdgesChange}
-            onConnect={onConnect}
-            onDrop={onDrop}
-            onDragOver={onDragOver}
+            onConnect={monitor ? undefined : onConnect}
+            onDrop={monitor ? undefined : onDrop}
+            onDragOver={monitor ? undefined : onDragOver}
             onNodeClick={monitor ? undefined : onNodeClick}
-            onEdgeClick={onEdgeClick}
+            onEdgeClick={monitor ? undefined : onEdgeClick}
             onPaneClick={onPaneClick}
             nodeTypes={nodeTypes}
             fitView
@@ -306,7 +317,7 @@ function FlowCanvasInner({ monitor, onNotify, onActiveWorkflowsUpdated, onRegist
             }}
           >
             
-            <Controls
+            <Controls showInteractive={!monitor}
               className="!bg-slate-900 !border-slate-800 !shadow-xl !rounded-lg [&>button]:!bg-slate-900 [&>button]:!border-slate-800 [&>button]:!text-slate-300 [&>button:hover]:!bg-slate-800 [&>button:hover]:!text-white"
             />
             {!monitor && <MiniMap
@@ -357,10 +368,10 @@ function FlowCanvasInner({ monitor, onNotify, onActiveWorkflowsUpdated, onRegist
   );
 }
 
-export default function FlowCanvas({ monitor, onNotify, onActiveWorkflowsUpdated, onRegisterSaveHandler }) {
+export default function FlowCanvas({ account, monitor, onTestFeed, onNotify, onActiveWorkflowsUpdated, onRegisterSaveHandler }) {
   return (
     <ReactFlowProvider>
-      <FlowCanvasInner monitor={monitor}
+      <FlowCanvasInner onTestFeed={onTestFeed} account={account} monitor={monitor}
         onNotify={onNotify}
         onActiveWorkflowsUpdated={onActiveWorkflowsUpdated}
         onRegisterSaveHandler={onRegisterSaveHandler}

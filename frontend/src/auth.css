@@ -1,0 +1,28 @@
+.access-screen{height:100dvh;overflow:auto;background:#6e1c1a;color:#3d2217;font-family:'Rethink Sans',Arial,sans-serif;padding:clamp(8px,1.15vw,20px)}
+.access-shell{min-height:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);background:#fff8e7;border-radius:24px;overflow:hidden}
+.access-visual{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;min-height:590px;padding:clamp(28px,4vw,72px);background:#602b21 url('./factory-access.jpg') center/cover no-repeat;color:#fff3d4}
+.access-visual::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#27120de8,transparent 33%,#3f160c3d 51%,#3c100ce8)}
+.access-brand{display:inline-flex;align-items:center;gap:10px;width:fit-content;font:800 clamp(23px,2.4vw,36px)/1 Gabarito,Arial,sans-serif;letter-spacing:-.055em;color:#fee7a6}
+.access-brand svg{width:1em;height:1em}.access-rule{display:block;width:54px;height:4px;background:#fee7a6;margin-bottom:22px}
+.access-caption p{margin:0;color:#fee7a6;font:800 clamp(46px,6.7vw,112px)/.94 Gabarito,Arial,sans-serif;letter-spacing:-.06em}
+.access-pane{position:relative;display:grid;align-items:center;justify-items:center;padding:75px clamp(24px,6vw,108px)}
+.access-back{position:absolute;top:24px;right:30px;display:inline-flex;align-items:center;gap:6px;color:#654538;font-size:14px}
+.access-panel{width:min(100%,410px)}.access-panel h1{margin:24px 0 9px;color:#641d19;font:800 clamp(38px,4vw,66px)/1 Gabarito,Arial,sans-serif;letter-spacing:-.055em}.access-panel>p{color:#695044;font-size:16px;line-height:1.5}
+.access-modes{display:inline-flex;background:#ede1c9;border-radius:999px;padding:4px;gap:2px}
+.access-modes a{border-radius:999px;padding:7px 18px;font-size:14px;font-weight:650}
+.access-modes a[aria-current=page]{background:#6e1c1a;color:#fff2c9}
+.access-panel form{display:grid;gap:17px;margin-top:28px}.access-panel label{display:block;font-size:14px;font-weight:700;color:#432b22}
+.access-panel input{display:block;width:100%;height:48px;margin-top:6px;border:1px solid #b9a58a;border-radius:10px;background:#fffdf6;color:#37241d;padding:0 14px;font:400 16px 'Rethink Sans',Arial,sans-serif}
+.access-panel input::placeholder{color:#79695d}.access-password{position:relative}.access-password input{padding-right:50px}
+.access-password button{position:absolute;inset:0 0 0 auto;width:46px;display:grid;place-items:center;color:#6f5549}
+.access-panel small{display:block;margin-top:6px;color:#745c4c}.access-panel [role=alert]{color:#972819}
+.access-submit{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;margin-top:5px;padding:14px 20px;border-radius:999px;background:#6e1c1a;color:#fff0c1;font-weight:700}
+.access-submit:hover{background:#501412}.access-submit:disabled{opacity:.65}
+.access-screen :focus-visible{outline:3px solid #ae6e28;outline-offset:3px}
+@media(max-width:720px){.access-shell{grid-template-columns:1fr;grid-template-rows:auto 1fr;border-radius:16px}.access-visual{min-height:125px;padding:22px;background-position:center 48%}.access-caption{display:none}.access-pane{padding:48px 24px 32px;align-items:start}.access-back{top:12px;right:22px}.access-panel h1{margin-top:17px}.access-panel form{margin-top:20px}}
+.profile-link{display:inline-flex;align-items:center;gap:7px;padding:6px 13px;border:1px solid #9caa94;border-radius:99px;color:#fff0ca}
+.account-profile{position:fixed;inset:0;margin:auto;width:min(390px,calc(100% - 32px));border:1px solid #b59b76;border-radius:18px;background:#fff8e7;color:#432b22;padding:30px;box-shadow:0 16px 80px #15181044}
+.account-profile::backdrop{background:#101a16a8}.profile-close{position:absolute;right:16px;top:16px;padding:8px}
+.profile-avatar{display:grid;place-items:center;background:#6e1c1a;color:#fee7a6;border-radius:50%;width:52px;height:52px;font-size:26px;font-weight:700}
+.account-profile h2{font-size:30px;margin:14px 0}.account-profile dt{font-size:13px;color:#6c5848}.account-profile dd{margin:2px 0 16px;font-weight:650;overflow-wrap:anywhere}
+.profile-logout{background:#6e1c1a;color:#fff1c9;border-radius:99px;padding:10px 20px}

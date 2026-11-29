@@ -55,7 +55,7 @@ function sendReading(reading) {
       `${BASE_URL}/api/telemetry`,
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) },
+        headers: { Authorization: 'Bearer '+(process.env.INGESTION_KEY || ''), 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) },
       },
       (res) => {
         let body = '';

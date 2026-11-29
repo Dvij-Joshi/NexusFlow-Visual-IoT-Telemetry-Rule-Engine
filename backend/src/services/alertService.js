@@ -68,6 +68,7 @@ class AlertService {
     const severity = validSeverities.includes(rawSeverity) ? rawSeverity : 'medium';
 
     const alertData = {
+      factoryId:alertPayload.factoryId,
       alertId,
       workflowId: alertPayload.workflowId || null,
       deviceId: alertPayload.deviceId || 'UNKNOWN',

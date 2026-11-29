@@ -11,18 +11,10 @@ import {
 } from 'lucide-react';
 import { getDevices } from '../../services/api';
 
-const DEFAULT_DEVICES = [
-  { deviceId: 'TURBINE_01', deviceName: 'Main Turbine Temp Sensor', deviceType: 'temperature' },
-  { deviceId: 'TURBINE_02', deviceName: 'Main Turbine Pressure Sensor', deviceType: 'pressure' },
-  { deviceId: 'MOTOR_01', deviceName: 'Assembly Motor Vibration', deviceType: 'vibration' },
-  { deviceId: 'MOTOR_02', deviceName: 'Conveyor Motor Temperature', deviceType: 'temperature' },
-  { deviceId: 'PUMP_01', deviceName: 'Cooling Pump Pressure', deviceType: 'pressure' },
-];
-
 const STANDARD_FIELDS = ['temperature', 'pressure', 'vibration', 'humidity', 'voltage', 'current'];
 
 export default function NodeConfigPanel({ node, onUpdate, onDelete, onClose }) {
-  const [availableDevices, setAvailableDevices] = useState(DEFAULT_DEVICES);
+  const [availableDevices, setAvailableDevices] = useState([]);
 
   useEffect(() => {
     let mounted = true;
