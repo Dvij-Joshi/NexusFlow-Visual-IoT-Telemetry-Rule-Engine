@@ -122,6 +122,10 @@ Backend integration tests require MongoDB. The authentication integration test u
 
 ## Change record
 
+### 2026-11-30 — Check Simulation documentation
+
+- Added `docs/CHECK_SIMULATION_GUIDE.md` documenting the 4-phase automated diagnostic matrix in `CheckSimulation.jsx`, expected outputs across all 23 node types, and local development fallback states.
+
 ### 2026-11-29 — All-Components System Test template, Check Simulation view & unified compiler support
 
 - Added `All-Components System Test` (`all-components-system-test`) to `frontend/src/utils/workflowTemplates.js` wiring all 23 registered node definitions in `nodes/index.js` across three connected lanes (thermal logic/actuation, simulated field buses & heartbeat tracking, and DHT22/JSON parser/MQTT) with clean non-crossing pipe spacing.
