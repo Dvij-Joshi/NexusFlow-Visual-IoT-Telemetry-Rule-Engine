@@ -21,3 +21,8 @@ The dashboard requests `POST /api/sim/spawn` with `{count}` and expects `{device
 ## Notification delivery
 
 The server reads the destination from its environment. Set `NEXUS_NOTIFICATION_FACTORY_ID` and either `TELEGRAM_BOT_TOKEN` plus `TELEGRAM_CHAT_ID`, or `DISCORD_WEBHOOK_URL`. The test button uses the saved workflow node. Supply credentials only on the server. Each actual delivery attempt creates a database alert with its delivery status.
+
+## Processor configuration defaults
+
+- **Gearbox (`nodes/processor/gearbox.js`)**: Defaults to `mode: 'scale-offset'`, `scale: 1`, `offset: 0`, and supports conversion presets `c-to-f`, `f-to-c`, `bar-to-psi`, and `mps-to-kmh`. When `metric` is present as a finite numeric field on the payload, both `value` and that legacy metric field are updated.
+- **Payload parser (`nodes/processor/payload-parser.js`)**: Defaults to `parseAs: 'json'`, `fieldPath: 'value'`, `columnIndex: 0`, `pattern: '(.+)'`, and `outputMetric: 'parsed'`. Regex inputs are capped at 256 characters and validated by `safePattern` to restrict backtracking constructs.
