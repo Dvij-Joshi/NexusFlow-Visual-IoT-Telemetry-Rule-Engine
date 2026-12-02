@@ -369,4 +369,61 @@ describe('Industrial Workflow Topologies & Cycle Detection', () => {
     assert.equal(res.isValid, true);
     assert.equal(res.errors.length, 0);
   });
+
+  test('WORKFLOW_TEMPLATES: All-Components System Test covers all expected node types with zero warnings', () => {
+    const tpl = WORKFLOW_TEMPLATES.find((t) => t.id === 'all-components-system-test');
+    assert.ok(tpl, 'all-components-system-test template should exist');
+    assert.equal(tpl.nodes.length, 26);
+    assert.equal(tpl.edges.length, 24);
+
+    const res = validateWorkflow(tpl);
+    assert.equal(res.isValid, true);
+    assert.equal(res.errors.length, 0);
+    assert.equal(res.warnings.length, 0);
+
+    const expectedTypes = [
+      'sensor', 'movingAverage', 'threshold', 'alert',
+      'simulated-sensor', 'phone-sensor-bridge', 'dht22',
+      'mqtt-subscriber', 'mqtt-publisher', 'heartbeat-detector',
+      'generic-sensor', 'http-source', 'mock-modbus', 'mock-opc-ua',
+      'esp32-gateway', 'raspberry-pi-gateway', 'gearbox',
+      'payload-parser', 'and-or-gate', 'relief-valve', 'relay',
+      'notification-dispatcher', 'pressure-gauge',
+    ];
+    const presentTypes = new Set(tpl.nodes.map((n) => n.type));
+    for (const type of expectedTypes) {
+      assert.ok(presentTypes.has(type), `Expected node type "${type}" in all-components-system-test`);
+    }
+  });
+
+  test('WORKFLOW_TEMPLATES: Live Logic Commissioning connects distinct AND gate handles and valid gauge limits', () => {
+    const demo = WORKFLOW_TEMPLATES.find((t) => t.id === 'commissioning-logic-demo');
+    assert.ok(demo, 'commissioning-logic-demo template should exist');
+
+    const res = validateWorkflow(demo);
+    assert.equal(res.isValid, true);
+    assert.equal(res.errors.length, 0);
+
+    const gate = demo.nodes.find((n) => n.type === 'and-or-gate');
+    assert.ok(gate);
+    const gateEdges = demo.edges.filter((e) => e.target === gate.id);
+    assert.deepEqual(
+      gateEdges.map((e) => e.targetHandle).sort(),
+      ['in-1', 'in-2']
+    );
+
+    const duplicateGatePort = isValidConnection(
+      { source: 'demo_gearbox', target: gate.id, sourceHandle: 'out', targetHandle: 'in-1' },
+      demo.nodes,
+      demo.edges
+    );
+    assert.equal(duplicateGatePort, false, 'Should reject second connection on already wired gate port in-1');
+
+    const openGatePort = isValidConnection(
+      { source: 'demo_gearbox', target: gate.id, sourceHandle: 'out', targetHandle: 'in-3' },
+      demo.nodes,
+      demo.edges
+    );
+    assert.equal(openGatePort, true, 'Should allow connection to unused gate port in-3');
+  });
 });

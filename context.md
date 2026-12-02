@@ -122,6 +122,10 @@ Backend integration tests require MongoDB. The authentication integration test u
 
 ## Change record
 
+### 2026-12-02 — Template and gate-port validation unit tests
+
+- Expanded `frontend/src/utils/__tests__/workflow.test.js` with tests verifying `all-components-system-test` (all 23 registered node types, 26 nodes, 24 edges, 0 errors/warnings) and `commissioning-logic-demo` (`in-1`/`in-2` gate handle rules and port conflict rejection).
+
 ### 2026-11-30 — Check Simulation documentation
 
 - Added `docs/CHECK_SIMULATION_GUIDE.md` documenting the 4-phase automated diagnostic matrix in `CheckSimulation.jsx`, expected outputs across all 23 node types, and local development fallback states.
