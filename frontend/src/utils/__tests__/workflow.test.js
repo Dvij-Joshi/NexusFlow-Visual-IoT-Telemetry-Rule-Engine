@@ -369,4 +369,36 @@ describe('Industrial Workflow Topologies & Cycle Detection', () => {
     assert.equal(res.isValid, true);
     assert.equal(res.errors.length, 0);
   });
+
+  test('commissioning-logic-demo template: gate ports and gauge limits validate cleanly', () => {
+    const demo = getWorkflowTemplateById('commissioning-logic-demo');
+    assert.ok(demo);
+    const res = validateWorkflow(demo);
+    assert.equal(res.isValid, true);
+    assert.equal(res.errors.length, 0);
+
+    // Gate ports in-1 and in-2 already exist in demo; connecting another edge to in-1 must fail
+    const duplicateGatePort = isValidConnection(
+      { source: 'demo_gearbox', target: 'demo_gate', sourceHandle: 'out', targetHandle: 'in-1' },
+      demo.nodes,
+      demo.edges
+    );
+    assert.equal(duplicateGatePort, false);
+  });
+
+  test('validateWorkflow: rejects pressure-gauge with non-ascending limits', () => {
+    const invalidGaugeWf = {
+      workflowId: 'wf_bad_gauge',
+      name: 'Invalid Gauge Limits',
+      nodes: [
+        { id: 's1', type: 'sensor', data: { deviceId: 'TURBINE_01', field: 'temperature' } },
+        { id: 'g1', type: 'pressure-gauge', data: { min: 0, warning: 90, critical: 70, max: 100 } },
+      ],
+      edges: [{ id: 'e1', source: 's1', target: 'g1' }],
+    };
+
+    const res = validateWorkflow(invalidGaugeWf);
+    assert.equal(res.isValid, false);
+    assert.ok(res.errors.some((err) => err.includes('ascending limits')));
+  });
 });
