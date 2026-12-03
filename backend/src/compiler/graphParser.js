@@ -3,8 +3,12 @@
  */
 class GraphParser {
   /**
-   * Validate and parse a visual graph with topological ordering (Kahn's algorithm)
+   * Validate and parse a visual graph with topological ordering (Kahn's algorithm).
+   * Enforces unique node IDs, valid edge endpoints, acyclic topology, and distinct
+   * `in-1`..`in-4` target handles on `and-or-gate` nodes.
+   *
    * @param {Object} graph - Object containing nodes and edges
+   * @returns {{ nodeMap: Map, nodes: Array, entryNodes: Array, rawEdges: Array }}
    */
   parse(graph) {
     const { nodes = [], edges = [] } = graph;

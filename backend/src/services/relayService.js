@@ -2,6 +2,13 @@ const Device = require('../models/Device');
 
 const writes = new Map();
 
+/**
+ * Persists virtual relay state sequentially per factory/device key so rapid
+ * transitions do not overwrite newer states out of order.
+ *
+ * @param {{ factoryId: string, deviceId: string, on: boolean }} params
+ * @returns {Promise<void>}
+ */
 async function setState({ factoryId, deviceId, on }) {
   if (!factoryId || !deviceId) throw new Error('A factory and relay device are required');
   const key = JSON.stringify([factoryId, deviceId]);
