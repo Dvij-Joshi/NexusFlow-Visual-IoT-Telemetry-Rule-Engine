@@ -122,6 +122,10 @@ Backend integration tests require MongoDB. The authentication integration test u
 
 ## Change record
 
+### 2026-12-04 — Factory Access UI & motion documentation
+
+- Added `docs/FACTORY_ACCESS_UI.md` detailing the entrance animations, sliding mode switcher, CSS Grid collapsible fields, session recovery, and reduced-motion accessibility in `FactoryAccess.jsx` and `auth.css`.
+
 ### 2026-12-02 — Template and gate-port validation unit tests
 
 - Expanded `frontend/src/utils/__tests__/workflow.test.js` with tests verifying `all-components-system-test` (all 23 registered node types, 26 nodes, 24 edges, 0 errors/warnings) and `commissioning-logic-demo` (`in-1`/`in-2` gate handle rules and port conflict rejection).
