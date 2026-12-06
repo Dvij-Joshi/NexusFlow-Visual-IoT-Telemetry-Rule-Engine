@@ -122,6 +122,10 @@ Backend integration tests require MongoDB. The authentication integration test u
 
 ## Change record
 
+### 2026-12-06 — Live Logic Commissioning demo playbook
+
+- Added `docs/DEMO_COMMISSIONING_PLAYBOOK.md` covering the 9-node `commissioning-logic-demo` topology, `60 °C / 75 °C / 90 °C` verification table, `5000 ms` gate freshness reset, and 3-person presentation split.
+
 ### 2026-12-04 — Factory Access UI & motion documentation
 
 - Added `docs/FACTORY_ACCESS_UI.md` detailing the entrance animations, sliding mode switcher, CSS Grid collapsible fields, session recovery, and reduced-motion accessibility in `FactoryAccess.jsx` and `auth.css`.
