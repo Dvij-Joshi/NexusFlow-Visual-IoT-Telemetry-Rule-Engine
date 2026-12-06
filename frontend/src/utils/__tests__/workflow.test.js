@@ -246,6 +246,28 @@ describe('Workflow JSON Serialization & Schema Compliance', () => {
     assert.equal(serialized.nodes[0].data.windowSize, 7);
   });
 
+  test('serializeWorkflow: preserves sourceHandle and targetHandle on multi-port edges', () => {
+    const multiPortGraph = {
+      workflowId: 'wf_multi_port',
+      name: 'DHT22 Gate Pipeline',
+      nodes: [
+        { id: 'dht_1', type: 'dht22', position: { x: 100, y: 100 }, data: { mode: 'simulated' } },
+        { id: 'gate_1', type: 'and-or-gate', position: { x: 400, y: 100 }, data: { mode: 'AND', maxAgeMs: 5000 } },
+      ],
+      edges: [
+        { id: 'e_temp', source: 'dht_1', target: 'gate_1', sourceHandle: 'temperature', targetHandle: 'in-1' },
+        { id: 'e_hum', source: 'dht_1', target: 'gate_1', sourceHandle: 'humidity', targetHandle: 'in-2' },
+      ],
+    };
+
+    const serialized = serializeWorkflow(multiPortGraph);
+    assert.equal(serialized.edges[0].sourceHandle, 'temperature');
+    assert.equal(serialized.edges[0].targetHandle, 'in-1');
+    assert.equal(serialized.edges[1].sourceHandle, 'humidity');
+    assert.equal(serialized.edges[1].targetHandle, 'in-2');
+    assert.equal(validateWorkflow(serialized).isValid, true);
+  });
+
   test('validateWorkflow: rejects edges targeting sensor nodes', () => {
     const invalidTarget = {
       workflowId: 'wf_sensor_target',
