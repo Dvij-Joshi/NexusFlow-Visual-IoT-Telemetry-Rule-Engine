@@ -122,6 +122,12 @@ Backend integration tests require MongoDB. The authentication integration test u
 
 ## Change record
 
+### 2026-12-08 — Include dashboard utility tests in npm test
+
+- Expanded the frontend test script to include all `src/utils/__tests__/*.test.js` files, so dashboard-data tests run with the workflow suite.
+- Verification: `npm test` passed 24 tests; production build passed with the existing Vite chunk-size warning.
+
+
 ### 2026-12-08 — Defensive alert history rows
 
 - AlertsFeed now renders invalid or missing event times as “Unknown time”, assigns stable fallback row keys for alerts without server IDs, and avoids sending acknowledgement requests without an alert ID.
