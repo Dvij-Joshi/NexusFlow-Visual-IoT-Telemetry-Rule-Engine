@@ -7,6 +7,7 @@ export default function DeviceBar({ selectedDeviceId, onSelectDevice, onNotify }
   const [devices, setDevices] = useState([]);
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [newDevice, setNewDevice] = useState({
     deviceId: '',
@@ -19,13 +20,14 @@ export default function DeviceBar({ selectedDeviceId, onSelectDevice, onNotify }
 
   const fetchDevices = async () => {
     setLoading(true);
+    setLoadError('');
     try {
       const res = await getDevices();
       if (res.data && res.data.data) {
         setDevices(res.data.data);
       }
-    } catch (err) {
-      console.error('Failed to fetch devices:', err);
+    } catch {
+      setLoadError('Could not load registered devices. Check the connection and retry.');
     } finally {
       setLoading(false);
     }
@@ -109,6 +111,11 @@ export default function DeviceBar({ selectedDeviceId, onSelectDevice, onNotify }
           </button>
         </div>
       </div>
+
+      {loadError && <p role="alert" className="flex items-center justify-between gap-3 rounded-lg border border-rose-900/70 bg-rose-950/40 px-3 py-2 text-xs text-rose-200">
+        {loadError}
+        <button type="button" onClick={fetchDevices} disabled={loading} className="font-semibold underline underline-offset-2 disabled:opacity-50">Retry</button>
+      </p>}
 
       <label className="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-950/60 px-3 py-2 text-slate-400">
         <Search className="h-3.5 w-3.5" aria-hidden="true" />

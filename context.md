@@ -122,6 +122,12 @@ Backend integration tests require MongoDB. The authentication integration test u
 
 ## Change record
 
+### 2026-12-08 — Device-list load recovery
+
+- DeviceBar now surfaces device-list request failures as an accessible alert and offers a retry action; a new request clears the prior error. This replaces a console-only failure with a recoverable UI state.
+- Verification: frontend production build passed.
+
+
 ### 2026-12-08 — Registered-device search
 
 - Added case-insensitive DeviceBar search across device ID, display name, type, and physical location, with an explicit empty-result message.
