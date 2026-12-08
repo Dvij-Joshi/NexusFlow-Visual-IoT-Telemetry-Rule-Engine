@@ -1,6 +1,6 @@
 # NexusFlow project context
 
-Last updated on 2026-11-29.
+Last updated on 2026-12-08.
 
 ## Required contributor workflow
 
@@ -121,6 +121,13 @@ Backend integration tests require MongoDB. The authentication integration test u
 - Generated graph files may have unrelated local changes. Inspect Git status and preserve them during scoped work.
 
 ## Change record
+
+### 2026-12-08 — Safe device last-seen labels
+
+- Added `frontend/src/utils/dashboardData.js` to format device timestamps without showing negative ages for future readings or `NaN` for invalid dates. DeviceBar now uses the shared formatter.
+- Added deterministic unit coverage in `frontend/src/utils/__tests__/dashboardData.test.js` for missing, invalid, future, seconds, and minute timestamps.
+- Verification: `node --test frontend/src/utils/__tests__/dashboardData.test.js` passed.
+
 
 ### 2026-11-29 — All-Components System Test template, Check Simulation view & unified compiler support
 

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Cpu, Plus, RefreshCw, CheckCircle2, AlertCircle, Clock, X } from 'lucide-react';
 import { getDevices, createDevice } from '../../services/api';
+import { formatLastSeen } from '../../utils/dashboardData';
 
 export default function DeviceBar({ selectedDeviceId, onSelectDevice, onNotify }) {
   const [devices, setDevices] = useState([]);
@@ -59,13 +60,7 @@ export default function DeviceBar({ selectedDeviceId, onSelectDevice, onNotify }
     }
   };
 
-  const formatLastSeen = (timestamp) => {
-    if (!timestamp) return 'Never';
-    const diff = Math.floor((Date.now() - new Date(timestamp).getTime()) / 1000);
-    if (diff < 60) return `${diff}s ago`;
-    if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
-    return new Date(timestamp).toLocaleTimeString();
-  };
+
 
   const onlineCount = devices.filter((d) => d.status === 'online').length;
   const offlineCount = devices.filter((d) => d.status === 'offline').length;
