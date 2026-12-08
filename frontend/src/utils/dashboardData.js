@@ -20,3 +20,46 @@ export function filterDevices(devices, query) {
       .some(value => String(value || '').toLowerCase().includes(normalized))
   );
 }
+
+const metricAliases = {
+  temperature: 'temperature',
+  temp: 'temperature',
+  temperature_c: 'temperature',
+  temp_c: 'temperature',
+  pressure: 'pressure',
+  vibration: 'vibration',
+};
+
+function numericValue(value) {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : undefined;
+  if (typeof value !== 'string' || value.trim() === '') return undefined;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
+export function normalizeTelemetryRows(rows, selectedDeviceId = null) {
+  return rows
+    .filter(row => !selectedDeviceId || row.deviceId === selectedDeviceId)
+    .map(row => {
+      const timestamp = new Date(row.timestamp ?? row.ts).getTime();
+      if (!Number.isFinite(timestamp)) return null;
+
+      const point = {
+        timestamp,
+        time: new Date(timestamp).toLocaleTimeString(),
+        deviceId: row.deviceId,
+      };
+      for (const field of ['temperature', 'pressure', 'vibration']) {
+        const value = numericValue(row[field]);
+        if (value !== undefined) point[field] = value;
+      }
+
+      const metric = metricAliases[String(row.metric || '').toLowerCase()];
+      const metricValue = numericValue(row.value);
+      if (metric && metricValue !== undefined) point[metric] = metricValue;
+      return point;
+    })
+    .filter(Boolean)
+    .sort((a, b) => a.timestamp - b.timestamp)
+    .slice(-30);
+}

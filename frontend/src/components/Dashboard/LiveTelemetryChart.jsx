@@ -9,24 +9,17 @@ import {
   CartesianGrid,
 } from 'recharts';
 import { Activity } from 'lucide-react';
+import { normalizeTelemetryRows } from '../../utils/dashboardData';
 
 export default function LiveTelemetryChart({ telemetryData = [], selectedDeviceId = null, simulated = false }) {
   const [showTemp, setShowTemp] = useState(true);
   const [showPressure, setShowPressure] = useState(true);
   const [showVibration, setShowVibration] = useState(true);
 
-  // Filter data by selectedDeviceId if given
   const filteredData = selectedDeviceId
     ? telemetryData.filter((item) => item.deviceId === selectedDeviceId)
     : telemetryData;
-
-  const chartData = filteredData.slice(-30).map((item) => ({
-    time: new Date(item.timestamp).toLocaleTimeString(),
-    deviceId: item.deviceId,
-    temperature: item.temperature,
-    pressure: item.pressure,
-    vibration: item.vibration,
-  }));
+  const chartData = normalizeTelemetryRows(telemetryData, selectedDeviceId);
 
   const latest = chartData[chartData.length - 1] || null;
 

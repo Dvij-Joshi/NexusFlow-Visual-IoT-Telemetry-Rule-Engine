@@ -122,6 +122,13 @@ Backend integration tests require MongoDB. The authentication integration test u
 
 ## Change record
 
+### 2026-12-08 — Telemetry chart normalization
+
+- LiveTelemetryChart now accepts either `timestamp` or socket `ts` values, normalizes metric/value payloads into chart series, ignores invalid dates and non-numeric samples, sorts chronologically, and keeps the latest 30 points.
+- Added unit tests for timestamp aliases, metric payload normalization, selected-device filtering, and chart point limits.
+- Verification: dashboard data tests passed.
+
+
 ### 2026-12-08 — Device-list load recovery
 
 - DeviceBar now surfaces device-list request failures as an accessible alert and offers a retry action; a new request clears the prior error. This replaces a console-only failure with a recoverable UI state.
