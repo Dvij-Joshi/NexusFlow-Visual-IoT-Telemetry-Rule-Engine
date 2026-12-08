@@ -10,3 +10,8 @@ names stable for deployment and JSON round trips.
 
 The shared Payload and WebSocketMessageType describe the common vocabulary.
 Existing pipelines still accept their original field-based telemetry records.
+
+## Multi-port and state rules
+
+- Multi-input logic nodes such as `and-or-gate` accept two to four distinct target handles named `in-1` through `in-4`. Both `workflowValidator.js` and `graphParser.js` reject duplicate or out-of-range gate handles.
+- `StreamCompiler` deduplicates consecutive identical `node-state` payloads per node ID and emits `edge-pulse` events only along traversed branches.
