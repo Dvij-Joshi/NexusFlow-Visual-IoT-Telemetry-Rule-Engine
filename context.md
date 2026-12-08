@@ -122,6 +122,13 @@ Backend integration tests require MongoDB. The authentication integration test u
 
 ## Change record
 
+### 2026-12-08 — Registered-device search
+
+- Added case-insensitive DeviceBar search across device ID, display name, type, and physical location, with an explicit empty-result message.
+- Added unit coverage for each search field and the blank-query behavior.
+- Verification: dashboard data tests passed.
+
+
 ### 2026-12-08 — Safe device last-seen labels
 
 - Added `frontend/src/utils/dashboardData.js` to format device timestamps without showing negative ages for future readings or `NaN` for invalid dates. DeviceBar now uses the shared formatter.

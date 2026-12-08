@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Cpu, Plus, RefreshCw, CheckCircle2, AlertCircle, Clock, X } from 'lucide-react';
+import { Cpu, Plus, RefreshCw, CheckCircle2, AlertCircle, Clock, Search, X } from 'lucide-react';
 import { getDevices, createDevice } from '../../services/api';
-import { formatLastSeen } from '../../utils/dashboardData';
+import { filterDevices, formatLastSeen } from '../../utils/dashboardData';
 
 export default function DeviceBar({ selectedDeviceId, onSelectDevice, onNotify }) {
   const [devices, setDevices] = useState([]);
+  const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [newDevice, setNewDevice] = useState({
@@ -64,6 +65,7 @@ export default function DeviceBar({ selectedDeviceId, onSelectDevice, onNotify }
 
   const onlineCount = devices.filter((d) => d.status === 'online').length;
   const offlineCount = devices.filter((d) => d.status === 'offline').length;
+  const visibleDevices = filterDevices(devices, query);
 
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-lg space-y-3">
@@ -108,6 +110,18 @@ export default function DeviceBar({ selectedDeviceId, onSelectDevice, onNotify }
         </div>
       </div>
 
+      <label className="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-950/60 px-3 py-2 text-slate-400">
+        <Search className="h-3.5 w-3.5" aria-hidden="true" />
+        <input
+          aria-label="Search registered devices"
+          type="search"
+          value={query}
+          onChange={event => setQuery(event.target.value)}
+          placeholder="Search ID, name, type, or location"
+          className="min-w-0 flex-1 bg-transparent text-xs text-white outline-none placeholder:text-slate-500"
+        />
+      </label>
+
       {/* Device Badges / Selector */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-thin">
         <button
@@ -121,7 +135,7 @@ export default function DeviceBar({ selectedDeviceId, onSelectDevice, onNotify }
           All Devices (Aggregate)
         </button>
 
-        {devices.map((device) => {
+        {visibleDevices.map((device) => {
           const isSelected = selectedDeviceId === device.deviceId;
           const isOnline = device.status === 'online';
           const isMaint = device.status === 'maintenance';
@@ -171,6 +185,7 @@ export default function DeviceBar({ selectedDeviceId, onSelectDevice, onNotify }
             </button>
           );
         })}
+        {query && visibleDevices.length === 0 && <p className="py-2 text-xs text-slate-400">No registered devices match “{query}”.</p>}
       </div>
 
       {/* Register Device Modal */}

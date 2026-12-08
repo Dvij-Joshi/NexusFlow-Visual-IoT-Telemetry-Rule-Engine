@@ -10,3 +10,13 @@ export function formatLastSeen(timestamp, now = Date.now()) {
   if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
   return new Date(seenAt).toLocaleTimeString();
 }
+
+export function filterDevices(devices, query) {
+  const normalized = String(query || '').trim().toLowerCase();
+  if (!normalized) return devices;
+
+  return devices.filter(device =>
+    [device.deviceId, device.deviceName, device.deviceType, device.location]
+      .some(value => String(value || '').toLowerCase().includes(normalized))
+  );
+}
