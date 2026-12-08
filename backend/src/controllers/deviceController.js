@@ -14,7 +14,7 @@ const createDevice = async (req, res) => {
       });
     }
 
-    const existing = await Device.findOne({ deviceId });
+    const existing = await Device.findOne({ factoryId:req.factoryId, deviceId });
     if (existing) {
       return res.status(409).json({
         success: false,
@@ -23,12 +23,13 @@ const createDevice = async (req, res) => {
     }
 
     const device = await Device.create({
+      factoryId:req.factoryId,
       deviceId,
       deviceName,
       deviceType,
       location,
       unit,
-      status,
+      status: status || 'online',
     });
 
     return res.status(201).json({
@@ -48,7 +49,7 @@ const createDevice = async (req, res) => {
 const getAllDevices = async (req, res) => {
   try {
     const { status, deviceType } = req.query;
-    const filter = {};
+    const filter = {factoryId:req.factoryId};
     if (status) filter.status = status;
     if (deviceType) filter.deviceType = deviceType;
 
@@ -65,11 +66,57 @@ const getAllDevices = async (req, res) => {
 };
 
 /**
+ * Get fleet summary metrics
+ */
+const getDeviceMetrics = async (req, res) => {
+  try {
+    const devices = await Device.find({factoryId:req.factoryId});
+    const now = Date.now();
+    const fiveMinutesAgo = now - 5 * 60 * 1000;
+
+    let online = 0;
+    let offline = 0;
+    let maintenance = 0;
+    const byType = {};
+
+    devices.forEach((d) => {
+      const type = d.deviceType || 'other';
+      byType[type] = (byType[type] || 0) + 1;
+
+      if (d.status === 'maintenance') {
+        maintenance += 1;
+      } else {
+        const isRecentlyActive = d.lastSeen && new Date(d.lastSeen).getTime() >= fiveMinutesAgo;
+        if (d.status === 'online' || isRecentlyActive) {
+          online += 1;
+        } else {
+          offline += 1;
+        }
+      }
+    });
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        total: devices.length,
+        online,
+        offline,
+        maintenance,
+        byType,
+      },
+    });
+  } catch (error) {
+    console.error('[DeviceController] Get Metrics Error:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+};
+
+/**
  * Get device by deviceId
  */
 const getDeviceById = async (req, res) => {
   try {
-    const device = await Device.findOne({ deviceId: req.params.deviceId });
+    const device = await Device.findOne({ factoryId:req.factoryId, deviceId: req.params.deviceId });
     if (!device) {
       return res.status(404).json({
         success: false,
@@ -91,7 +138,7 @@ const updateDevice = async (req, res) => {
     const { deviceName, deviceType, location, unit, status } = req.body;
 
     const device = await Device.findOneAndUpdate(
-      { deviceId: req.params.deviceId },
+      { factoryId:req.factoryId, deviceId: req.params.deviceId },
       { deviceName, deviceType, location, unit, status },
       { new: true, runValidators: true }
     );
@@ -116,7 +163,7 @@ const updateDevice = async (req, res) => {
  */
 const deleteDevice = async (req, res) => {
   try {
-    const device = await Device.findOneAndDelete({ deviceId: req.params.deviceId });
+    const device = await Device.findOneAndDelete({ factoryId:req.factoryId, deviceId: req.params.deviceId });
     if (!device) {
       return res.status(404).json({ success: false, error: 'Device not found' });
     }
@@ -134,6 +181,7 @@ const deleteDevice = async (req, res) => {
 module.exports = {
   createDevice,
   getAllDevices,
+  getDeviceMetrics,
   getDeviceById,
   updateDevice,
   deleteDevice,

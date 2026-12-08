@@ -7,18 +7,22 @@ import {
   MiniMap,
   useReactFlow,
 } from '@xyflow/react';
-import SensorNode from '../CustomNodes/SensorNode';
-import MovingAverageNode from '../CustomNodes/MovingAverageNode';
-import ThresholdNode from '../CustomNodes/ThresholdNode';
-import AlertNode from '../CustomNodes/AlertNode';
+import ProcessYard from './ProcessYard';
+import PlantMachine from './PlantMachine';
+import InputMachine from './InputMachine';
+import registry from 'nexusflow-nodes';
+import CircuitTest from './CircuitTest';
+import { ConveyorEdge } from './FactoryEquipment';
 import NodeSidebar from './NodeSidebar';
 import NodeConfigPanel from './NodeConfigPanel';
 import WorkflowToolbar from './WorkflowToolbar';
 import JsonExportModal from './JsonExportModal';
 import { useWorkflowState } from '../../hooks/useWorkflowState';
 import { createWorkflow, updateWorkflow, getWorkflows } from '../../services/api';
+import { socket } from '../../services/socket';
+import { getWorkflowTemplateById } from '../../utils/workflowTemplates';
 
-function FlowCanvasInner({ onNotify, onActiveWorkflowsUpdated, onRegisterSaveHandler }) {
+function FlowCanvasInner({ account, monitor, onTestFeed, onNotify, onActiveWorkflowsUpdated, onRegisterSaveHandler }) {
   const reactFlowWrapper = useRef(null);
   const { screenToFlowPosition, fitView } = useReactFlow();
 
@@ -44,17 +48,51 @@ function FlowCanvasInner({ onNotify, onActiveWorkflowsUpdated, onRegisterSaveHan
     onEdgesChange,
     onConnect,
     addNode,
+    duplicateNode,
     updateNodeData,
     deleteNode,
     deleteEdge,
     deleteSelected,
     resetWorkflow,
     loadWorkflow,
-  } = useWorkflowState();
+  } = useWorkflowState(account);
 
   const [isExportOpen, setIsExportOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [savedWorkflows, setSavedWorkflows] = useState([]);
+  const [nodeStates, setNodeStates] = useState({});
+  const [edgePulses, setEdgePulses] = useState({});
+  const [deployment, setDeployment] = useState(0);
+  const [layoutVersion, setLayoutVersion] = useState(0);
+
+  useEffect(() => {
+    setNodeStates({});
+    setEdgePulses({});
+    onActiveWorkflowsUpdated?.(workflowId);
+    if (!workflowId) return;
+    const onState = message => {
+      if (message.workflowId === workflowId) {
+        setNodeStates(states => ({ ...states, [message.nodeId]: message }));
+      }
+    };
+    const onPulse = message => {
+      if (message.workflowId === workflowId) {
+        setEdgePulses(pulses => ({ ...pulses, [message.edgeId]: { receivedAt: Date.now() } }));
+      }
+    };
+    socket.on('node-state', onState);
+    socket.on('edge-pulse', onPulse);
+    return () => {
+      socket.off('node-state', onState);
+      socket.off('edge-pulse', onPulse);
+    };
+  }, [workflowId, deployment, onActiveWorkflowsUpdated]);
+
+  useEffect(() => {
+    if (!layoutVersion) return;
+    const timer = setTimeout(() => fitView(), 100);
+    return () => clearTimeout(timer);
+  }, [layoutVersion, fitView]);
 
   // Fetch saved workflows from MongoDB
   const fetchSavedWorkflows = useCallback(() => {
@@ -66,7 +104,7 @@ function FlowCanvasInner({ onNotify, onActiveWorkflowsUpdated, onRegisterSaveHan
           if (!workflowId && res.data.data.length > 0) {
             const hasLocalDraft =
               typeof window !== 'undefined' &&
-              localStorage.getItem('nexusflow_active_workflow_state');
+              localStorage.getItem('nexusflow:draft:'+account);
             if (!hasLocalDraft) {
               const activeWf = res.data.data.find((w) => w.isActive) || res.data.data[0];
               if (activeWf) {
@@ -77,7 +115,7 @@ function FlowCanvasInner({ onNotify, onActiveWorkflowsUpdated, onRegisterSaveHan
         }
       })
       .catch(() => {});
-  }, [workflowId, loadWorkflow]);
+  }, [workflowId, loadWorkflow, account]);
 
   useEffect(() => {
     fetchSavedWorkflows();
@@ -91,17 +129,48 @@ function FlowCanvasInner({ onNotify, onActiveWorkflowsUpdated, onRegisterSaveHan
     return () => clearTimeout(timer);
   }, []);
 
+  // Keyboard shortcut listener (Delete/Backspace, Escape, Ctrl+D duplicate)
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      const activeEl = document.activeElement;
+      const isInput =
+        activeEl &&
+        (activeEl.tagName === 'INPUT' ||
+          activeEl.tagName === 'TEXTAREA' ||
+          activeEl.tagName === 'SELECT');
+      if (isInput) return;
+
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        if (selectedNodeId || selectedEdgeId) {
+          e.preventDefault();
+          deleteSelected();
+        }
+      } else if (e.key === 'Escape') {
+        setSelectedNodeId(null);
+        setSelectedEdgeId(null);
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') {
+        if (selectedNodeId) {
+          e.preventDefault();
+          const cloned = duplicateNode(selectedNodeId);
+          if (cloned && onNotify) {
+            onNotify('success', `Duplicated node "${cloned.data?.label || cloned.id}"`);
+          }
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedNodeId, selectedEdgeId, deleteSelected, duplicateNode, onNotify]);
+
   // Register custom node types with React Flow
-  const nodeTypes = useMemo(
-    () => ({
-      sensor: SensorNode,
-      movingAverage: MovingAverageNode,
-      transform: MovingAverageNode, // backward compatibility with seeded workflows
-      threshold: ThresholdNode,
-      alert: AlertNode,
-    }),
-    []
-  );
+  const nodeTypes = useMemo(() => {
+    const components = { PlantMachine, InputMachine };
+    return Object.fromEntries([...registry.definitions, { type: 'transform', component: 'PlantMachine' }]
+      .map(node => [node.type, components[node.component]]));
+  }, []);
+
+  const edgeTypes = useMemo(() => ({ conveyor: ConveyorEdge }), []);
 
   // Drag and drop handlers
   const onDragOver = useCallback((event) => {
@@ -190,11 +259,8 @@ function FlowCanvasInner({ onNotify, onActiveWorkflowsUpdated, onRegisterSaveHan
 
         const savedId = res.data?.data?._id || workflowId;
         markSaved(savedId);
+        setDeployment(version => version + 1);
         fetchSavedWorkflows();
-
-        if (onActiveWorkflowsUpdated) {
-          onActiveWorkflowsUpdated();
-        }
 
         if (onNotify && !silent) {
           onNotify('success', `Circuit deployed & saved to MongoDB! (ID: ${savedId})`);
@@ -220,7 +286,6 @@ function FlowCanvasInner({ onNotify, onActiveWorkflowsUpdated, onRegisterSaveHan
       workflowId,
       markSaved,
       fetchSavedWorkflows,
-      onActiveWorkflowsUpdated,
       onNotify,
     ]
   );
@@ -239,18 +304,54 @@ function FlowCanvasInner({ onNotify, onActiveWorkflowsUpdated, onRegisterSaveHan
     const targetWf = savedWorkflows.find((w) => w._id === selectedId);
     if (targetWf) {
       loadWorkflow(targetWf);
+      setLayoutVersion(version => version + 1);
       if (onNotify) {
         onNotify('success', `Loaded circuit: "${targetWf.name}"`);
       }
     }
   };
 
+  const handleSelectTemplate = (templateId) => {
+    const template = getWorkflowTemplateById(templateId);
+    if (template) {
+      loadWorkflow(template);
+      setLayoutVersion(version => version + 1);
+      if (onNotify) {
+        onNotify('success', `Loaded template: "${template.name}"`);
+      }
+    }
+  };
+
+  const [trace, setTrace] = useState(null);
+  const visibleNodes = useMemo(() => nodes.map(node => {
+    const liveState = nodeStates[node.id];
+    const liveReading = liveState?.value;
+    const testReading = trace ? trace[node.id] || 'Waiting for signal'
+      : liveReading === undefined ? undefined : `Live · ${liveReading}`;
+    return {
+      ...node,
+      data: {
+        ...node.data,
+        graphId: workflowId,
+        ...(liveState && { liveState }),
+        ...(trace && { plant: trace.plant }),
+        ...(testReading !== undefined && { testReading }),
+      },
+    };
+  }), [nodes, trace, nodeStates, workflowId]);
+
+  // Keep existing saved layouts inside the yard, including older vertical circuits.
+  const yard = useMemo(() => {
+    const xs = nodes.map(n => n.position.x), ys = nodes.map(n => n.position.y);
+    return [[Math.min(-210,...xs.map(x=>x-90)),Math.min(-220,...ys.map(y=>y-90))],
+      [Math.max(1390,...xs.map(x=>x+400)),Math.max(620,...ys.map(y=>y+300))]];
+  }, [workflowId, layoutVersion]); // fixed while the user moves equipment
   const hasSelection = Boolean(selectedNodeId || selectedEdgeId);
 
   return (
     <div className="flex-1 min-h-0 flex flex-col relative bg-slate-950 select-none">
       {/* Top Toolbar */}
-      <WorkflowToolbar
+      {monitor ? <div className="bay-heading"><div><small>OPERATIONS / TEST CELL</small><h1>Commissioning bay</h1></div><span>{name}</span></div> : <WorkflowToolbar
         name={name}
         onNameChange={setName}
         nodeCount={nodes.length}
@@ -265,26 +366,44 @@ function FlowCanvasInner({ onNotify, onActiveWorkflowsUpdated, onRegisterSaveHan
         savedWorkflows={savedWorkflows}
         currentWorkflowId={workflowId}
         onSelectWorkflow={handleSelectSavedWorkflow}
+        onSelectTemplate={handleSelectTemplate}
         isDirty={isDirty}
-      />
+      />}
 
       {/* Main Workspace Area (Sidebar + Canvas + Config Panel) */}
-      <div className="flex-1 min-h-0 flex relative overflow-hidden">
-        {/* Left Node Selection Panel */}
-        <NodeSidebar onAddNode={(type) => addNode(type)} />
+      <div className={`studio-floor flex-1 min-h-0 relative overflow-hidden ${monitor ? "bay-scene" : ""}`}>
+        <CircuitTest onTestFeed={onTestFeed} onAlert={message=>onNotify("alert",message)} monitor={monitor} nodes={nodes} edges={edges} validation={validation} onTrace={setTrace} />
+        {!monitor && <NodeSidebar onAddNode={(type) => {
+          const bounds = reactFlowWrapper.current.getBoundingClientRect();
+          addNode(type, screenToFlowPosition({ x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 }, { snapToGrid: true }));
+        }} />}
 
         {/* Center React Flow Canvas */}
         <div ref={reactFlowWrapper} className="flex-1 min-h-0 relative h-full">
+          <ProcessYard bounds={yard}/>
           <ReactFlow
-            nodes={nodes}
-            edges={edges}
+            translateExtent={yard}
+            nodeExtent={yard}
+            nodesDraggable={!monitor}
+            nodesConnectable={!monitor}
+            elementsSelectable={!monitor}
+            nodesFocusable={!monitor}
+            edgesFocusable={!monitor}
+            edgesReconnectable={!monitor}
+            deleteKeyCode={monitor ? null : ["Backspace", "Delete"]}
+            snapToGrid
+            snapGrid={[20, 20]}
+            nodes={visibleNodes}
+            edgeTypes={edgeTypes}
+            edges={edges.map(edge => ({ ...edge, type: "conveyor", animated: false,
+              data: { ...edge.data, moving: Boolean(trace?.[edge.target]), pulse: edgePulses[edge.id] } }))}
             onNodesChange={onNodesChange}
             onEdgesChange={onEdgesChange}
-            onConnect={onConnect}
-            onDrop={onDrop}
-            onDragOver={onDragOver}
-            onNodeClick={onNodeClick}
-            onEdgeClick={onEdgeClick}
+            onConnect={monitor ? undefined : onConnect}
+            onDrop={monitor ? undefined : onDrop}
+            onDragOver={monitor ? undefined : onDragOver}
+            onNodeClick={monitor ? undefined : onNodeClick}
+            onEdgeClick={monitor ? undefined : onEdgeClick}
             onPaneClick={onPaneClick}
             nodeTypes={nodeTypes}
             fitView
@@ -296,11 +415,11 @@ function FlowCanvasInner({ onNotify, onActiveWorkflowsUpdated, onRegisterSaveHan
               style: { stroke: '#38bdf8', strokeWidth: 2 },
             }}
           >
-            <Background gap={20} size={1} color="#1e293b" />
-            <Controls
+            
+            <Controls showInteractive={!monitor}
               className="!bg-slate-900 !border-slate-800 !shadow-xl !rounded-lg [&>button]:!bg-slate-900 [&>button]:!border-slate-800 [&>button]:!text-slate-300 [&>button:hover]:!bg-slate-800 [&>button:hover]:!text-white"
             />
-            <MiniMap
+            {!monitor && <MiniMap
               nodeColor={(node) => {
                 switch (node.type) {
                   case 'sensor':
@@ -318,14 +437,16 @@ function FlowCanvasInner({ onNotify, onActiveWorkflowsUpdated, onRegisterSaveHan
               }}
               className="!bg-slate-900/90 !border-slate-800 !rounded-xl !shadow-2xl overflow-hidden"
               maskColor="rgba(2, 6, 23, 0.75)"
-            />
+            />}
           </ReactFlow>
         </div>
 
         {/* Right Properties Configuration Panel */}
-        {selectedNode && (
+        {!monitor && selectedNode && (
           <NodeConfigPanel
             node={selectedNode}
+            workflowId={workflowId}
+            isDirty={isDirty}
             onUpdate={updateNodeData}
             onDelete={deleteNode}
             onClose={() => setSelectedNodeId(null)}
@@ -337,21 +458,16 @@ function FlowCanvasInner({ onNotify, onActiveWorkflowsUpdated, onRegisterSaveHan
       <JsonExportModal
         isOpen={isExportOpen}
         onClose={() => setIsExportOpen(false)}
-        name={name}
-        description={description}
-        isActive={isActive}
-        nodes={nodes}
-        edges={edges}
-        validation={validation}
+        workflow={{ workflowId: workflowId || undefined, name, description, isActive, nodes, edges }}
       />
     </div>
   );
 }
 
-export default function FlowCanvas({ onNotify, onActiveWorkflowsUpdated, onRegisterSaveHandler }) {
+export default function FlowCanvas({ account, monitor, onTestFeed, onNotify, onActiveWorkflowsUpdated, onRegisterSaveHandler }) {
   return (
     <ReactFlowProvider>
-      <FlowCanvasInner
+      <FlowCanvasInner onTestFeed={onTestFeed} account={account} monitor={monitor}
         onNotify={onNotify}
         onActiveWorkflowsUpdated={onActiveWorkflowsUpdated}
         onRegisterSaveHandler={onRegisterSaveHandler}

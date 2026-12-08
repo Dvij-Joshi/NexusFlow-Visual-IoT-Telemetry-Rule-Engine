@@ -6,7 +6,7 @@ const Alert = require('../models/Alert');
 const getAlerts = async (req, res) => {
   try {
     const { deviceId, workflowId, severity, status, limit = 50, page = 1 } = req.query;
-    const filter = {};
+    const filter = {factoryId:req.factoryId};
     if (deviceId) filter.deviceId = deviceId;
     if (workflowId) filter.workflowId = workflowId;
     if (severity) filter.severity = severity;
@@ -38,7 +38,7 @@ const getAlerts = async (req, res) => {
  */
 const getAlertById = async (req, res) => {
   try {
-    const alert = await Alert.findOne({ alertId: req.params.alertId });
+    const alert = await Alert.findOne({ factoryId:req.factoryId,alertId: req.params.alertId });
     if (!alert) {
       return res.status(404).json({ success: false, error: 'Alert not found' });
     }
@@ -50,13 +50,32 @@ const getAlertById = async (req, res) => {
 };
 
 /**
- * Mark alert as resolved
+ * Mark alert as resolved.
+ *
+ * Accepts an optional JSON body `{ note: string }` to store a resolution note
+ * alongside the standard `resolvedAt` timestamp and `status: 'resolved'` update.
+ *
+ * @example
+ *   PATCH /api/alerts/:alertId/resolve
+ *   Body: { "note": "Pressure dropped after valve replacement" }
  */
 const resolveAlert = async (req, res) => {
   try {
+    const { note } = req.body || {};
+
+    const updateFields = {
+      status: 'resolved',
+      resolvedAt: new Date(),
+    };
+
+    // Persist the resolution note if provided
+    if (note && typeof note === 'string' && note.trim().length > 0) {
+      updateFields.resolveNote = note.trim();
+    }
+
     const alert = await Alert.findOneAndUpdate(
-      { alertId: req.params.alertId },
-      { status: 'resolved', resolvedAt: new Date() },
+      { factoryId:req.factoryId,alertId: req.params.alertId },
+      updateFields,
       { new: true }
     );
 

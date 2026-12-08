@@ -28,6 +28,7 @@ const edgeSchema = new mongoose.Schema(
 
 const workflowSchema = new mongoose.Schema(
   {
+    factoryId: {type:String,index:true},
     name: {
       type: String,
       required: true,
@@ -49,6 +50,6 @@ const workflowSchema = new mongoose.Schema(
   }
 );
 
-const Workflow = mongoose.model('Workflow', workflowSchema);
+const Workflow = mongoose.model('Workflow', workflowSchema, 'private_workflows');
 
 module.exports = Workflow;

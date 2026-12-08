@@ -2,10 +2,11 @@ const mongoose = require('mongoose');
 
 const deviceSchema = new mongoose.Schema(
   {
+    factoryId: {type:String,index:true},
     deviceId: {
       type: String,
       required: [true, 'deviceId is required'],
-      unique: true,
+
       trim: true,
       index: true,
     },
@@ -17,7 +18,7 @@ const deviceSchema = new mongoose.Schema(
     deviceType: {
       type: String,
       required: [true, 'deviceType is required'],
-      enum: ['temperature', 'pressure', 'vibration', 'humidity', 'multi'],
+      enum: ['temperature', 'pressure', 'vibration', 'humidity', 'multi', 'relay'],
       default: 'temperature',
     },
     location: {
@@ -27,7 +28,7 @@ const deviceSchema = new mongoose.Schema(
     },
     unit: {
       type: String,
-      default: '°C',
+      default: 'Â°C',
       trim: true,
     },
     status: {
@@ -39,12 +40,14 @@ const deviceSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    relayOn: Boolean,
   },
   {
     timestamps: true,
   }
 );
 
-const Device = mongoose.model('Device', deviceSchema);
+deviceSchema.index({factoryId:1,deviceId:1},{unique:true});
+const Device = mongoose.model('Device', deviceSchema, 'private_devices');
 
 module.exports = Device;

@@ -1,9 +1,7 @@
+import { MachineArt, equipment } from './FactoryEquipment';
+import registry from 'nexusflow-nodes';
 import React, { useState, useMemo } from 'react';
 import {
-  Cpu,
-  Activity,
-  GitCompare,
-  BellRing,
   Plus,
   ChevronLeft,
   ChevronRight,
@@ -12,58 +10,14 @@ import {
   GripVertical,
 } from 'lucide-react';
 
-const NODE_DEFINITIONS = [
-  {
-    type: 'sensor',
-    title: 'Sensor Node',
-    description: 'Ingests IoT device telemetry data',
-    icon: Cpu,
-    color: 'text-cyan-400',
-    border: 'border-cyan-800/80 hover:border-cyan-400',
-    bg: 'bg-cyan-950/20 hover:bg-cyan-950/40',
-    badge: 'Ingress',
-  },
-  {
-    type: 'movingAverage',
-    title: 'Moving Average',
-    description: 'Rolling window smoother (default: 5)',
-    icon: Activity,
-    color: 'text-indigo-400',
-    border: 'border-indigo-800/80 hover:border-indigo-400',
-    bg: 'bg-indigo-950/20 hover:bg-indigo-950/40',
-    badge: 'Transform',
-  },
-  {
-    type: 'threshold',
-    title: 'Threshold Check',
-    description: 'Evaluates conditional rule (>, <, ==)',
-    icon: GitCompare,
-    color: 'text-amber-400',
-    border: 'border-amber-800/80 hover:border-amber-400',
-    bg: 'bg-amber-950/20 hover:bg-amber-950/40',
-    badge: 'Condition',
-  },
-  {
-    type: 'alert',
-    title: 'Alert Node',
-    description: 'Dispatches notification on condition match',
-    icon: BellRing,
-    color: 'text-rose-400',
-    border: 'border-rose-800/80 hover:border-rose-400',
-    bg: 'bg-rose-950/20 hover:bg-rose-950/40',
-    badge: 'Action',
-  },
-];
-
 export default function NodeSidebar({ onAddNode }) {
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
 
   const filteredNodes = useMemo(() => {
-    if (!searchQuery.trim()) return NODE_DEFINITIONS;
-    const q = searchQuery.toLowerCase();
-    return NODE_DEFINITIONS.filter(
-      (n) => n.title.toLowerCase().includes(q) || n.description.toLowerCase().includes(q)
+    const q = searchQuery.trim().toLowerCase();
+    return registry.definitions.filter(
+      (n) => [n.label, n.type, n.description, n.category].some(term => term.toLowerCase().includes(q))
     );
   }, [searchQuery]);
 
@@ -87,9 +41,9 @@ export default function NodeSidebar({ onAddNode }) {
             </div>
             <div>
               <span className="text-xs font-bold uppercase tracking-wider text-white">
-                Node Library
+                Equipment rack
               </span>
-              <p className="text-[10px] text-slate-400">Drag & drop pipeline blocks</p>
+              <p className="text-[10px] text-slate-400">Place machines on the floor</p>
             </div>
           </div>
         )}
@@ -97,6 +51,7 @@ export default function NodeSidebar({ onAddNode }) {
           onClick={() => setIsCollapsed(!isCollapsed)}
           className="ml-auto p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition"
           title={isCollapsed ? 'Expand library' : 'Collapse library'}
+          aria-expanded={!isCollapsed}
         >
           {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
         </button>
@@ -111,7 +66,7 @@ export default function NodeSidebar({ onAddNode }) {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Filter blocks..."
+              aria-label="Filter node library" placeholder="Find equipment…"
               className="w-full bg-slate-950/80 border border-slate-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-600 focus:outline-none focus:border-cyan-500 transition"
             />
           </div>
@@ -121,17 +76,17 @@ export default function NodeSidebar({ onAddNode }) {
       {/* Node Cards List */}
       <div className="flex-1 overflow-y-auto p-3 space-y-2.5">
         {filteredNodes.map((node) => {
-          const Icon = node.icon;
-
           if (isCollapsed) {
             return (
               <button
                 key={node.type}
+                draggable onDragStart={(e) => onDragStart(e, node.type)}
                 onClick={() => onAddNode(node.type)}
-                className={`w-full p-2.5 flex items-center justify-center rounded-xl border border-slate-800 bg-slate-950/60 hover:bg-slate-800 transition ${node.color}`}
-                title={`Add ${node.title}`}
+                className="w-full p-2.5 flex items-center justify-center rounded-xl border border-slate-800 bg-slate-950/60 hover:bg-slate-800 transition"
+                aria-label={`Add ${equipment[node.type][0]}`}
+                title={`Add ${equipment[node.type][0]}`}
               >
-                <Icon className="w-4 h-4" />
+                <MachineArt type={node.type} />
               </button>
             );
           }
@@ -141,26 +96,26 @@ export default function NodeSidebar({ onAddNode }) {
               key={node.type}
               draggable
               onDragStart={(e) => onDragStart(e, node.type)}
-              className={`group flex items-center gap-2.5 p-3 rounded-xl border cursor-grab active:cursor-grabbing transition shadow-sm hover:shadow-md ${node.border} ${node.bg}`}
+              className="group flex items-center gap-2.5 p-3 rounded-xl border border-slate-700 hover:border-amber-400 bg-slate-950/50 cursor-grab active:cursor-grabbing transition shadow-sm"
             >
               <div className="text-slate-600 group-hover:text-slate-400 transition-colors">
                 <GripVertical className="w-3.5 h-3.5" />
               </div>
 
-              <div className={`p-2 rounded-lg bg-slate-950 border border-slate-800/80 ${node.color}`}>
-                <Icon className="w-4 h-4" />
+              <div className="p-2 rounded-lg bg-slate-950 border border-slate-800/80">
+                <MachineArt type={node.type} />
               </div>
 
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between gap-1">
                   <h4 className="text-xs font-semibold text-slate-100 group-hover:text-white truncate">
-                    {node.title}
+                    {equipment[node.type][0]}
                   </h4>
                   <span className="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded-full bg-slate-950 text-slate-400 border border-slate-800 font-semibold">
-                    {node.badge}
+                    {node.category}
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-400 truncate mt-0.5">{node.description}</p>
+                <p className="text-[11px] text-slate-400 mt-0.5">{node.description}</p>
               </div>
 
               <button
@@ -169,7 +124,8 @@ export default function NodeSidebar({ onAddNode }) {
                   onAddNode(node.type);
                 }}
                 className="opacity-70 group-hover:opacity-100 p-1.5 hover:bg-slate-800 text-slate-300 hover:text-white rounded-lg transition"
-                title={`Add ${node.title}`}
+                title={`Add ${equipment[node.type][0]}`}
+                aria-label={`Add ${equipment[node.type][0]}`}
               >
                 <Plus className="w-3.5 h-3.5" />
               </button>

@@ -1,5 +1,9 @@
-const { Subject } = require('rxjs');
+const { resolveNode } = require('../../../nodes');
+const rx = require('rxjs');
+const { broadcastGraphEvent } = require('../sockets/socketServer');
 const { filter, map } = require('rxjs/operators');
+const relayService = require('../services/relayService');
+const notificationService = require('../services/notificationService');
 const graphParser = require('./graphParser');
 const alertService = require('../services/alertService');
 
@@ -17,147 +21,79 @@ class StreamCompiler {
     const workflowId = workflow._id ? workflow._id.toString() : workflow.id || 'default';
 
     // Teardown existing pipeline if active
-    this.stopWorkflow(workflowId);
+
 
     const parsed = graphParser.parse({
       nodes: workflow.nodes,
       edges: workflow.edges,
     });
 
-    const ingress$ = new Subject();
-    let currentStream$ = ingress$.asObservable();
-
-    // Iterate through topologically sorted nodes and pipe RxJS operators
-    // Supports sensor -> movingAverage/transform -> threshold -> alert
+    const ingress$ = new rx.Subject();
+    const streams = new Map();
+    const emit = (type, data) => broadcastGraphEvent(workflow.factoryId, type, {
+      ...data, workflowId, ts: Date.now()
+    });
+    const context = { rx, filter, map, alertService, relayService, notificationService, factoryId: workflow.factoryId, workflowId };
+    if (parsed.nodes.some(node => resolveNode(node.type)?.component === 'InputMachine')) {
+      this.stopWorkflow(workflowId);
+      const subscription = require('./inputGraph').compileInputs(parsed, ingress$, context);
+      const pipeline = { ingress$, subscription, workflow };
+      this.activePipelines.set(workflowId, pipeline);
+      return pipeline;
+    }
+    const subscription = new rx.Subscription();
     for (const node of parsed.nodes) {
-      const type = node.type.toLowerCase();
-      const config = node.data || {};
-
-      if (type.includes('sensor')) {
-        // Filter by deviceId or sensor type if configured
-        if (config.deviceId) {
-          currentStream$ = currentStream$.pipe(
-            filter((data) => {
-              const devId = data.deviceId || (data.metadata && data.metadata.deviceId);
-              return !config.deviceId || devId === config.deviceId;
-            })
-          );
-        }
-      } else if (
-        type.includes('movingaverage') ||
-        type.includes('moving_avg') ||
-        type.includes('transform')
-      ) {
-        const windowSize = Math.max(1, Number(config.windowSize || 5));
-        const field = config.field || 'temperature';
-        // Maintain sliding window per device so multi-device telemetry does not cross-pollute
-        const deviceWindows = new Map();
-
-        currentStream$ = currentStream$.pipe(
-          map((data) => {
-            const plain = data && typeof data.toObject === 'function' ? data.toObject() : { ...data };
-            const devId = plain.deviceId || (plain.metadata && plain.metadata.deviceId) || 'default';
-            plain.deviceId = devId;
-
-            if (typeof plain[field] === 'number') {
-              if (!deviceWindows.has(devId)) {
-                deviceWindows.set(devId, []);
-              }
-              const history = deviceWindows.get(devId);
-              history.push(plain[field]);
-              if (history.length > windowSize) {
-                history.shift();
-              }
-              const sum = history.reduce((acc, val) => acc + val, 0);
-              const avg = Math.round((sum / history.length) * 100) / 100;
-
-              return {
-                ...plain,
-                deviceId: devId,
-                [field]: avg,
-                [`${field}_raw`]: plain[field],
-                _windowSize: windowSize,
-                _evaluatedField: field,
-              };
-            }
-            return plain;
-          })
-        );
-      } else if (type.includes('threshold') || type.includes('condition')) {
-        const field = config.field || 'temperature';
-        const operator = config.operator || '>';
-        const thresholdVal = Number(config.value ?? 80);
-
-        currentStream$ = currentStream$.pipe(
-          filter((data) => {
-            const val = data[field];
-            if (val === undefined || val === null) return false;
-            switch (operator) {
-              case '>':
-                return val > thresholdVal;
-              case '>=':
-                return val >= thresholdVal;
-              case '<':
-                return val < thresholdVal;
-              case '<=':
-                return val <= thresholdVal;
-              case '===':
-              case '==':
-                return val === thresholdVal;
-              default:
-                return val > thresholdVal;
-            }
-          }),
-          map((data) => {
-            const plain = data && typeof data.toObject === 'function' ? data.toObject() : { ...data };
-            const devId = plain.deviceId || (plain.metadata && plain.metadata.deviceId) || 'UNKNOWN';
-            return {
-              ...plain,
-              deviceId: devId,
-              _thresholdBreached: thresholdVal,
-              _thresholdField: field,
-            };
-          })
-        );
-      } else if (type.includes('alert') || type.includes('action')) {
-        // Output action when condition matches
-        currentStream$ = currentStream$.pipe(
-          map((data) => {
-            const devId = data.deviceId || (data.metadata && data.metadata.deviceId) || 'UNKNOWN';
-            const field = data._thresholdField || data._evaluatedField || config.field || 'temperature';
-            const triggerValue =
-              typeof data[field] === 'number'
-                ? data[field]
-                : typeof data.temperature === 'number'
-                ? data.temperature
-                : null;
-            const thresholdValue = data._thresholdBreached ?? Number(config.value || config.threshold || 80);
-
-            alertService.triggerAlert({
-              workflowId,
-              deviceId: devId,
-              message: config.message || config.label || `Threshold exceeded for ${devId}`,
-              reading: data,
-              triggerValue,
-              thresholdValue,
-              severity: config.severity || 'HIGH',
-            });
-            return data;
-          })
-        );
+      const definition = resolveNode(node.type);
+      let lastState;
+      const setState = state => {
+        const serialized = JSON.stringify(state);
+        if (serialized === lastState) return;
+        lastState = serialized;
+        emit('node-state', { ...state, nodeId: node.id });
+      };
+      const ctx = { ...context, nodeId: node.id, setState };
+      const inputs = node.incoming.map(edge => {
+        const upstream = streams.get(edge.sourceId);
+        if (!upstream) throw new Error('Workflow contains a cycle');
+        return {
+          targetHandle: edge.targetHandle || 'in',
+          stream$: upstream.pipe(rx.tap(() => emit('edge-pulse', { edgeId: edge.id })))
+        };
+      });
+      const input = inputs.length ? rx.merge(...inputs.map(port => port.stream$)) : ingress$;
+      let output = definition?.compileMulti
+        ? definition.compileMulti(inputs, node.data, ctx)
+        : definition ? definition.compile(input, node.data, ctx) : input;
+      if (definition?.type === 'sensor') {
+        const field = node.data.field || 'temperature';
+        output = output.pipe(rx.map(row => ({
+          ...row, metric: row.metric || row.additionalData?.metric || field,
+          value: row.value ?? row[field] ?? row.additionalData?.value ?? row.additionalData?.[field],
+          ts: new Date(row.ts ?? row.timestamp ?? Date.now()).getTime()
+        })));
       }
+      if (definition?.type === 'movingAverage') {
+        output = output.pipe(rx.map(row => ({ ...row, value: row[row._evaluatedField] ?? row.value })));
+      }
+      if (['sensor','threshold','movingAverage','alert'].includes(definition?.type)) {
+        output = output.pipe(rx.tap(row => setState({
+          value: row[row._evaluatedField || node.data.field || row.metric] ?? row.value
+        })));
+      }
+      streams.set(node.id, output.pipe(rx.share()));
     }
 
-    // Subscribe to execute the stream
-    const subscription = currentStream$.subscribe({
-      next: (_val) => {
-        // Pipeline processed item successfully
-      },
-      error: (err) => {
-        console.error(`[StreamCompiler] Error in pipeline for workflow ${workflowId}:`, err);
-      },
-    });
-
+    try {
+      for (const node of parsed.nodes.filter(item => !item.outgoing.length)) {
+        subscription.add(streams.get(node.id).subscribe({
+          error: err => console.error('[StreamCompiler] Workflow stream failed', workflowId, err.message)
+        }));
+      }
+    } catch (error) {
+      subscription.unsubscribe();
+      throw error;
+    }
+    this.stopWorkflow(workflowId);
     this.activePipelines.set(workflowId, {
       ingress$,
       subscription,
@@ -184,7 +120,7 @@ class StreamCompiler {
 
     for (const [id, pipeline] of this.activePipelines.entries()) {
       try {
-        pipeline.ingress$.next(plain);
+        if(pipeline.workflow.factoryId===plain.factoryId) pipeline.ingress$.next(plain);
       } catch (err) {
         console.error(`[StreamCompiler] Failed to process telemetry for pipeline ${id}:`, err);
       }

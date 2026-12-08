@@ -1,0 +1,67 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const express=require('express');
+const mongoose=require('mongoose');
+const crypto=require('node:crypto');
+const http=require('node:http');
+const {once}=require('node:events');
+const {io:client}=require('../../frontend/node_modules/socket.io-client');
+require('dotenv').config();
+const auth=require('../src/services/auth');
+const {initSocketServer}=require('../src/sockets/socketServer');
+
+test('public registration, factory isolation, password login, session revocation and ingestion scope',async()=>{
+  const dbName='nexus_auth_test_'+crypto.randomBytes(10).toString('hex');
+  await mongoose.connect(process.env.MONGODB_URI,{dbName,serverSelectionTimeoutMS:8000});
+  const app=express(),server=http.createServer(app),io=initSocketServer(server);
+  let socket;
+  try{
+    await Promise.all(auth.models.map(m=>m.init()));
+    app.use('/api',auth.protectWrites);app.use(express.json());
+    app.use('/api/auth',auth.authRouter(id=>io.in('session:'+id).disconnectSockets(true)));
+    app.use('/api',auth.guard);app.use('/api/devices',require('../src/routes/deviceRoutes'));
+    app.use('/api/telemetry',require('../src/routes/telemetryRoutes'));
+    app.use('/api/workflows',require('../src/routes/workflowRoutes'));
+    app.use('/api/alerts',require('../src/routes/alertRoutes'));
+    server.listen(0,'127.0.0.1');await once(server,'listening');
+    const url='http://127.0.0.1:'+server.address().port;
+    const origin='http://localhost:5173',headers={'Content-Type':'application/json',Origin:origin,'X-Nexus-Request':'1'};
+    const post=(route,body,h=headers)=>fetch(url+'/api/'+route,{method:'POST',headers:h,body:JSON.stringify(body)});
+    const email='operator@example.test',password='a long factory passphrase';
+    assert.equal((await fetch(url+'/api/devices')).status,401);
+    assert.equal((await post('auth/register',{email,password},{...headers,Origin:'https://untrusted.invalid'})).status,403);
+    const enrolled=await post('auth/register',{email,password});assert.equal(enrolled.status,200);
+    assert.equal((await post('auth/register',{email,password})).status,409);
+    assert.equal((await post('auth/login',{email,password:'wrong'})).status,401);
+    const signed=await post('auth/login',{email,password});assert.equal(signed.status,200);
+    const cookie=signed.headers.get('set-cookie');assert.match(cookie,/HttpOnly/i);assert.match(cookie,/SameSite=Strict/i);
+    const sessionHeaders={...headers,Cookie:cookie.split(';')[0]};
+    assert.equal((await fetch(url+'/api/devices',{headers:sessionHeaders})).status,200);
+    socket=client(url,{autoConnect:false,transports:['websocket'],extraHeaders:sessionHeaders,reconnection:false});
+    const ready=once(socket,'connect');socket.connect();await ready;
+    const other=await post('auth/register',{email:'second@example.test',password});
+    const second={...headers,Cookie:other.headers.get('set-cookie').split(';')[0]};
+    const apiGet=async(route,h)=>(await fetch(url+'/api/'+route,{headers:h})).json();
+    const device={deviceId:'PUMP_A',deviceName:'Private pump'};
+    assert.equal((await post('devices',device,sessionHeaders)).status,201);
+    assert.deepEqual((await apiGet('devices',second)).data,[]);
+    assert.equal((await post('devices',device,second)).status,201);
+    const workflow=await (await post('workflows',{name:'Private',nodes:[],edges:[]},sessionHeaders)).json();
+    assert.equal((await fetch(url+'/api/workflows/'+workflow.data._id,{headers:second})).status,404);
+    const key=await (await post('auth/ingestion-key',{},second)).json();
+    const machine={Authorization:'Bearer '+key.key,'Content-Type':'application/json'};
+    let leaked=false;socket.on('telemetry:data',()=>{leaked=true;});
+    assert.equal((await post('telemetry',{deviceId:'PUMP_A',temperature:74},machine)).status,201);
+    assert.equal((await apiGet('telemetry',second)).data.length,1);
+    assert.deepEqual((await apiGet('telemetry',sessionHeaders)).data,[]);
+    assert.notEqual((await post('devices',{},machine)).status,200);
+    await new Promise(done=>setTimeout(done,100));assert.equal(leaked,false);
+    const closed=once(socket,'disconnect');
+    assert.equal((await post('auth/logout',{},sessionHeaders)).status,204);await closed;
+    assert.equal((await fetch(url+'/api/devices',{headers:sessionHeaders})).status,401);
+  }finally{
+    socket?.close();await new Promise(resolve=>io.close(resolve));
+    if(mongoose.connection.name===dbName)await mongoose.connection.dropDatabase();
+    await mongoose.disconnect();
+  }
+});

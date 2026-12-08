@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 
 const alertSchema = new mongoose.Schema(
   {
+    factoryId: {type:String,index:true},
     alertId: {
       type: String,
       required: true,
@@ -13,6 +14,8 @@ const alertSchema = new mongoose.Schema(
       default: null,
       index: true,
     },
+    nodeId: String,
+    ruleName: String,
     deviceId: {
       type: String,
       required: [true, 'deviceId is required'],
@@ -30,6 +33,9 @@ const alertSchema = new mongoose.Schema(
       type: Number,
       default: null,
     },
+    observedValue: mongoose.Schema.Types.Mixed,
+    notificationProvider: { type: String, enum: ['telegram', 'discord'] },
+    deliveryStatus: { type: String, enum: ['pending', 'sent', 'failed', 'cancelled'] },
     thresholdValue: {
       type: Number,
       default: null,
@@ -46,9 +52,15 @@ const alertSchema = new mongoose.Schema(
       default: 'unresolved',
       index: true,
     },
+    acknowledgedAt: { type: Date, default: null },
     resolvedAt: {
       type: Date,
       default: null,
+    },
+    resolveNote: {
+      type: String,
+      default: null,
+      trim: true,
     },
   },
   {
@@ -59,6 +71,6 @@ const alertSchema = new mongoose.Schema(
 // Compound index for common query: recent unresolved alerts for a device
 alertSchema.index({ deviceId: 1, status: 1, createdAt: -1 });
 
-const Alert = mongoose.model('Alert', alertSchema);
+const Alert = mongoose.model('Alert', alertSchema, 'private_alerts');
 
 module.exports = Alert;

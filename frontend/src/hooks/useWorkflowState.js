@@ -1,14 +1,15 @@
 import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { applyNodeChanges, applyEdgeChanges, addEdge } from '@xyflow/react';
+import registry from 'nexusflow-nodes';
 import { isValidConnection, validateWorkflow } from '../utils/workflowValidator';
 
-const STORAGE_KEY = 'nexusflow_active_workflow_state';
+
 
 const INITIAL_NODES = [
   {
     id: 'sensor_1',
     type: 'sensor',
-    position: { x: 260, y: 60 },
+    position: { x: 0, y: 180 },
     data: {
       label: 'Main Turbine Sensor',
       deviceId: 'TURBINE_01',
@@ -18,7 +19,7 @@ const INITIAL_NODES = [
   {
     id: 'moving_avg_1',
     type: 'movingAverage',
-    position: { x: 260, y: 220 },
+    position: { x: 320, y: 40 },
     data: {
       label: 'Window Smoother',
       windowSize: 5,
@@ -28,7 +29,7 @@ const INITIAL_NODES = [
   {
     id: 'threshold_1',
     type: 'threshold',
-    position: { x: 260, y: 380 },
+    position: { x: 640, y: 200 },
     data: {
       label: 'Overheat Guard',
       field: 'temperature',
@@ -39,7 +40,7 @@ const INITIAL_NODES = [
   {
     id: 'alert_1',
     type: 'alert',
-    position: { x: 260, y: 540 },
+    position: { x: 940, y: 60 },
     data: {
       label: 'Dispatch High Temp Alert',
       message: 'Turbine temperature exceeded critical limit (80°C)',
@@ -89,40 +90,61 @@ function generateNodeId(type) {
   return `${prefix}_${Date.now().toString(36).slice(-4)}_${idCounter}`;
 }
 
-function getSavedLocalDraft() {
+function getSavedLocalDraft(STORAGE_KEY) {
   try {
     if (typeof window === 'undefined') return null;
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed && Array.isArray(parsed.nodes) && parsed.nodes.length > 0) {
+      if (parsed && Array.isArray(parsed.nodes)) {
         return parsed;
       }
     }
   } catch (err) {
-    console.warn('[WorkflowState] Failed to read from localStorage:', err);
+    console.warn('Failed to parse localStorage workflow draft:', err);
   }
   return null;
 }
 
-export function useWorkflowState() {
-  const localDraft = useMemo(() => getSavedLocalDraft(), []);
+export function useWorkflowState(accountOrState = {}, maybeInitialState = {}) {
+  const isAccountString = typeof accountOrState === 'string';
+  const account = isAccountString ? accountOrState : null;
+  const initialState = isAccountString ? maybeInitialState : (accountOrState || {});
 
-  const [workflowId, setWorkflowId] = useState(localDraft?.workflowId || null);
-  const [name, setName] = useState(localDraft?.name || 'Turbine Temperature Monitoring');
+  const STORAGE_KEY = account ? 'nexusflow:draft:' + account : 'nexusflow_active_workflow_state';
+  const localDraft = useMemo(() => getSavedLocalDraft(STORAGE_KEY), [STORAGE_KEY]);
+
+  const [workflowId, setWorkflowId] = useState(
+    initialState.workflowId || localDraft?.workflowId || null
+  );
+  const [name, setName] = useState(
+    initialState.name || localDraft?.name || 'Turbine Temperature Monitoring'
+  );
   const [description, setDescription] = useState(
-    localDraft?.description || 'Monitors turbine temperature with moving average and triggers alerts.'
+    initialState.description ||
+      localDraft?.description ||
+      'Monitors turbine temperature with moving average and triggers alerts.'
   );
   const [isActive, setIsActive] = useState(
-    typeof localDraft?.isActive === 'boolean' ? localDraft.isActive : true
+    initialState.isActive ?? (typeof localDraft?.isActive === 'boolean' ? localDraft.isActive : true)
   );
-  const [nodes, setNodes] = useState(localDraft?.nodes || INITIAL_NODES);
-  const [edges, setEdges] = useState(localDraft?.edges || INITIAL_EDGES);
+
+  const [nodes, setNodes] = useState(() => {
+    const rawNodes = localDraft?.nodes?.length ? localDraft.nodes : (initialState.nodes || INITIAL_NODES);
+    return rawNodes.map((n) => ({
+      ...n,
+      type: n.type === 'transform' ? 'movingAverage' : n.type,
+    }));
+  });
+
+  const [edges, setEdges] = useState(
+    localDraft?.edges?.length ? localDraft.edges : (initialState.edges || INITIAL_EDGES)
+  );
   const [selectedNodeId, setSelectedNodeId] = useState(null);
   const [selectedEdgeId, setSelectedEdgeId] = useState(null);
-  const [isDirty, setIsDirty] = useState(false);
+  const [isDirty, setIsDirty] = useState(localDraft?.isDirty ?? !workflowId);
 
-  // Sync to localStorage so tab switches or reloads never lose circuit progress
+  // Auto-sync circuit state to localStorage draft to prevent accidental loss
   useEffect(() => {
     try {
       if (typeof window !== 'undefined') {
@@ -131,69 +153,30 @@ export function useWorkflowState() {
           name,
           description,
           isActive,
+          isDirty,
           nodes,
           edges,
         };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
       }
-    } catch (err) {
+    } catch (e) {
       // Ignore quota errors
     }
-  }, [workflowId, name, description, isActive, nodes, edges]);
+  }, [STORAGE_KEY, workflowId, name, description, isActive, isDirty, nodes, edges]);
 
-  // Apply node changes (drag, select, dimension updates)
+  // Handle node position / selection updates
   const onNodesChange = useCallback((changes) => {
-    setNodes((nds) => {
-      const updated = applyNodeChanges(changes, nds);
-      return updated;
-    });
-
-    const isContentChange = changes.some((c) => c.type === 'position' || c.type === 'remove' || c.type === 'add');
-    if (isContentChange) {
-      setIsDirty(true);
-    }
-
-    // Handle selection changes across full batch
-    const selectChanges = changes.filter((c) => c.type === 'select');
-    if (selectChanges.length > 0) {
-      const selectedItem = [...selectChanges].reverse().find((c) => c.selected);
-      if (selectedItem) {
-        setSelectedNodeId(selectedItem.id);
-        setSelectedEdgeId(null);
-      } else {
-        setSelectedNodeId((curr) => {
-          const wasCurrentDeselected = selectChanges.some((c) => !c.selected && c.id === curr);
-          return wasCurrentDeselected ? null : curr;
-        });
-      }
-    }
+    setNodes((nds) => applyNodeChanges(changes, nds));
+    if (changes.some(change => change.type !== 'select' && change.type !== 'dimensions')) setIsDirty(true);
   }, []);
 
-  // Apply edge changes (selection, removal)
+  // Handle edge changes / removal
   const onEdgesChange = useCallback((changes) => {
     setEdges((eds) => applyEdgeChanges(changes, eds));
-
-    const isContentChange = changes.some((c) => c.type === 'remove' || c.type === 'add');
-    if (isContentChange) {
-      setIsDirty(true);
-    }
-
-    const selectChanges = changes.filter((c) => c.type === 'select');
-    if (selectChanges.length > 0) {
-      const selectedItem = [...selectChanges].reverse().find((c) => c.selected);
-      if (selectedItem) {
-        setSelectedEdgeId(selectedItem.id);
-        setSelectedNodeId(null);
-      } else {
-        setSelectedEdgeId((curr) => {
-          const wasCurrentDeselected = selectChanges.some((c) => !c.selected && c.id === curr);
-          return wasCurrentDeselected ? null : curr;
-        });
-      }
-    }
+    if (changes.some(change => change.type !== 'select')) setIsDirty(true);
   }, []);
 
-  // Connection handler with custom validator
+  // Handle edge creation with visual validation
   const onConnect = useCallback(
     (params) => {
       if (isValidConnection(params, nodes, edges)) {
@@ -216,6 +199,8 @@ export function useWorkflowState() {
 
   // Add a new node to the canvas
   const addNode = useCallback((type, customPosition = null) => {
+    const definition = registry.resolveNode(type);
+    if (!definition) return null;
     const id = generateNodeId(type);
     const position = customPosition || {
       x: 180 + Math.floor(Math.random() * 160),
@@ -255,12 +240,12 @@ export function useWorkflowState() {
         };
         break;
       default:
-        defaultData = { label: `${type} node` };
+        defaultData = { label: definition.label, ...definition.defaults };
     }
 
     const newNode = {
       id,
-      type: type === 'transform' ? 'movingAverage' : type,
+      type: definition.type,
       position,
       data: defaultData,
     };
@@ -271,6 +256,35 @@ export function useWorkflowState() {
     setIsDirty(true);
     return newNode;
   }, []);
+
+  // Duplicate an existing node
+  const duplicateNode = useCallback(
+    (nodeId) => {
+      const sourceNode = nodes.find((n) => n.id === nodeId);
+      if (!sourceNode) return null;
+
+      const newId = generateNodeId(sourceNode.type);
+      const clonedNode = {
+        ...sourceNode,
+        id: newId,
+        position: {
+          x: (sourceNode.position?.x ?? 100) + 40,
+          y: (sourceNode.position?.y ?? 100) + 40,
+        },
+        data: {
+          ...sourceNode.data,
+          label: `${sourceNode.data?.label || sourceNode.type} (Copy)`,
+        },
+      };
+
+      setNodes((nds) => [...nds, clonedNode]);
+      setSelectedNodeId(newId);
+      setSelectedEdgeId(null);
+      setIsDirty(true);
+      return clonedNode;
+    },
+    [nodes]
+  );
 
   // Update data payload for a specific node
   const updateNodeData = useCallback((nodeId, partialData) => {
@@ -334,14 +348,12 @@ export function useWorkflowState() {
   // Load a workflow structure
   const loadWorkflow = useCallback((workflowData) => {
     const id = workflowData._id || workflowData.workflowId;
-    if (id) setWorkflowId(id);
+    setWorkflowId(id || null);
     if (workflowData.name) setName(workflowData.name);
     if ('description' in workflowData && workflowData.description !== undefined) {
       setDescription(workflowData.description);
     }
-    if (typeof workflowData.isActive === 'boolean') {
-      setIsActive(workflowData.isActive);
-    }
+    setIsActive(workflowData.isActive ?? true);
     if (Array.isArray(workflowData.nodes)) {
       setNodes(
         workflowData.nodes.map((n) => ({
@@ -353,7 +365,7 @@ export function useWorkflowState() {
     if (Array.isArray(workflowData.edges)) setEdges(workflowData.edges);
     setSelectedNodeId(null);
     setSelectedEdgeId(null);
-    setIsDirty(false);
+    setIsDirty(!id);
   }, []);
 
   const markSaved = useCallback((savedId) => {
@@ -374,6 +386,7 @@ export function useWorkflowState() {
   );
 
   return {
+    hasLocalDraft: Boolean(localDraft),
     workflowId,
     setWorkflowId,
     name,
@@ -396,6 +409,7 @@ export function useWorkflowState() {
     onEdgesChange,
     onConnect,
     addNode,
+    duplicateNode,
     updateNodeData,
     deleteNode,
     deleteEdge,

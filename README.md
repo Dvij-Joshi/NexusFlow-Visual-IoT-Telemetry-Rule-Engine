@@ -17,6 +17,7 @@ The goal is to make industrial IoT monitoring more flexible, accessible, and sca
 - [Problem Statement](#problem-statement)
 - [Proposed Solution](#proposed-solution)
 - [Key Features](#key-features)
+- [Documentation Library](#documentation-library)
 - [How It Works](#how-it-works)
 - [System Architecture](#system-architecture)
 - [Technology Stack](#technology-stack)
@@ -176,6 +177,23 @@ Supports automated actions when defined conditions are satisfied.
 
 ---
 
+## Documentation Library
+
+NexusFlow includes engineering specifications, operator runbooks, and developer guides:
+
+| Document | Scope & Purpose |
+|---|---|
+| [WORKFLOW_BUILDER_SPEC.md](docs/WORKFLOW_BUILDER_SPEC.md) | Visual Workflow Builder architecture, node types, handle contracts, serialization schema, and graph validation. |
+| [RULE_ENGINE_OPERATORS.md](docs/RULE_ENGINE_OPERATORS.md) | RxJS stream processing operators: Moving Average, Exponential Moving Average, Threshold checks, Hysteresis, and Rate-of-Change. |
+| [TELEMETRY_PIPELINE_GUIDE.md](docs/TELEMETRY_PIPELINE_GUIDE.md) | Ingestion architecture, dual-path hot/warm processing, buffer-time batching, and MongoDB Time-Series optimization. |
+| [NODE_DEVELOPMENT_KIT.md](docs/NODE_DEVELOPMENT_KIT.md) | Custom Node Development Kit (NDK) manual for authoring new React Flow nodes, handles, tokens, and inspector schemas. |
+| [INCIDENT_RESPONSE_RUNBOOK.md](docs/INCIDENT_RESPONSE_RUNBOOK.md) | Operational triage runbook: alert severity classification, operator resolution protocols (`resolveNote`), and troubleshooting guides. |
+| [api-contract.md](docs/api-contract.md) | REST API endpoints, query parameters, request/response contracts for telemetry, devices, alerts, and workflows. |
+| [database-schema.md](docs/database-schema.md) | Mongoose schema definitions, field validations, indexes, and document relationship mapping. |
+| [database-setup.md](docs/database-setup.md) | Local and MongoDB Atlas cluster configuration, environment variables, and seeding guides. |
+
+---
+
 ## How It Works
 
 NexusFlow follows a workflow-driven processing architecture.
@@ -316,25 +334,34 @@ The visual workflow configuration is separately transmitted from the frontend to
 
 ## Core Modules
 
-### Module 1: Visual Graph Builder
+### Module 1: Visual Graph Builder (Phase 1 Implemented)
 
-**Technology:** React.js + React Flow
+**Technology:** React 19 + @xyflow/react (React Flow) + Tailwind CSS + Lucide Icons
 
-The graph builder provides a visual programming environment.
+The graph builder provides an interactive visual workflow surface where industrial operators and developers design real-time telemetry processing circuits with drag-and-drop ergonomics.
 
-Each node represents a specific operation in the telemetry processing pipeline.
+#### Implemented Custom Nodes:
 
-Examples:
+| Node Type | Category | Handles | Functionality |
+|---|---|---|---|
+| **Sensor Node** | Ingress Source | 1 Right Output | Selects target device (`TURBINE_01`, `PUMP_01`, etc.) and telemetry channel (`temperature`, `pressure`, `vibration`). Ingress-only. |
+| **Moving Average** | Transform | 1 Left In, 1 Right Out | Rolling FIFO buffer window (`windowSize`, default: 5). Computes Simple Moving Average (SMA) to eliminate transient noise. |
+| **Threshold Check** | Condition | 1 Left In, 1 Right Out | Conditional evaluator (`>`, `<`, `>=`, `<=`, `==`) with configurable numeric limits. Drops non-matching telemetry. |
+| **Alert Node** | Action Sink | 1 Left In | Configurable alert payload message and severity level (`Low`, `Medium`, `High`). Triggers DB persistence and WebSocket broadcast. |
 
-| Node | Responsibility |
-|---|---|
-| Sensor Node | Receives telemetry input |
-| Moving Average | Calculates average readings |
-| Filter Node | Filters incoming data |
-| Threshold Node | Evaluates numerical conditions |
-| Alert Node | Triggers notifications |
-
-The frontend stores the workflow as a JSON graph containing node definitions and connection information.
+#### Key Workflow Capabilities:
+- **Predefined Industrial Templates:** One-click loading of verified industrial circuit topologies:
+  - *Turbine Thermal Safety Guard*
+  - *Pump Vibration Anomaly Detector (ISO 10816)*
+  - *Compressor Pressure Surge Guard*
+- **Acyclic Graph (DAG) & Cycle Detection:** Real-time DFS 3-color cycle detection prevents infinite loops or recursion in stream pipelines.
+- **Canvas Keyboard Shortcuts:**
+  - `Del` / `Backspace` : Delete selected node or edge
+  - `Ctrl + D` : Duplicate and clone selected node
+  - `Esc` : Clear canvas selection
+  - `Shift + Drag` : Multi-node selection marquee
+- **Dual-Mode Live Sync:** Visual changes auto-save locally to `localStorage` and deploy live into MongoDB Atlas and the RxJS Stream Engine with one click.
+- **Canonical Schema Export:** JSON export modal with one-click clipboard copying and schema validation reporting.
 
 ### Module 2: Time-Series Database
 
@@ -624,6 +651,15 @@ Visit:
 http://localhost:5173
 ```
 
+### Running the Visual Builder Test Suite
+
+NexusFlow includes an automated unit testing suite covering graph connections, cycle detection, edge validation, and JSON serialization:
+
+```bash
+cd frontend
+npm test
+```
+
 ---
 
 ## Project Structure
@@ -750,3 +786,60 @@ MIT License. See [LICENSE](LICENSE) for details.
 <p align="center">
   <b>NexusFlow — Turning IoT Data Into Intelligent Workflows.</b>
 </p>
+
+### Factory accounts
+
+Register in the studio with an email and a password of at least 15 characters. Each account owns one private factory. Existing registered users can sign in again with their original passwords. Historical shared records remain in their original MongoDB collections and are not assigned to public accounts.
+
+For deployment, serve the website and API over HTTPS, set `NODE_ENV=production` and set `CLIENT_URL` to the exact public HTTPS origin. Forward both `/api` and `/socket.io` to the backend. To issue or rotate a per-factory ingestion key, use an authenticated POST to `/api/auth/ingestion-key` with the standard browser CSRF header. Use the returned value as a Bearer credential on telemetry ingestion endpoints. The mock generator reads that credential from `INGESTION_KEY`.
+
+### Quick Verification
+
+- **Backend tests:** `npm --prefix backend test`
+- **Frontend tests:** `npm --prefix frontend test`
+- **Frontend production build:** `npm --prefix frontend run build`
+# Local input services
+
+### Three-step checks in the studio
+
+| Machine | 1. Place and configure | 2. Deploy and supply input | 3. Observe |
+|---|---|---|---|
+| Signal generator | Choose constant, min 0, max 100 | Deploy, then POST an anomaly with magnitude 10 and durationMs 3000 for its device | Value goes from 50 to 60 and back |
+| Phone accelerometer | Set the phone device ID | Deploy and start streaming from /phone over HTTPS | Moving the handset changes vibration |
+| DHT22 probe | Choose simulated and connect both named ports | Deploy | The temperature branch gets °C and humidity gets % |
+| MQTT receiver | Set topic factory/+/temp and parseAs number | Deploy and publish 23 to the factory-prefixed pump topic below | The receiver displays 23 |
+| MQTT transmitter | Connect a signal generator and choose factory/output | Subscribe to the physical output topic and deploy | The broker receives the expanded template |
+| Heartbeat relay | Connect a phone bridge and set timeoutMs to 2000 | Deploy, stream, then stop the phone for two seconds | Observe offline, then online when streaming resumes |
+| Sensor station | Choose one of the seven presets | Deploy | The plate shows the selected icon and corresponding reading |
+| Mock Modbus | Add the pressure preset | Deploy | Watch pressure in kPa |
+| Mock OPC UA | Add the ultrasonic preset | Deploy | Watch level in cm |
+| Mock ESP32 gateway | Add the vibration preset | Deploy | Watch acceleration in m/s² |
+| Mock Raspberry Pi gateway | Add the conveyor preset | Deploy | Watch the item count increase |
+
+To deploy HTTP intake, (1) set `HTTP_SOURCE_FEEDS` on the backend to a JSON map
+such as `{"default":"http://localhost:8080/reading"}` and restart it, (2) drag
+HTTP intake onto the canvas and choose the feed name, (3) save and deploy to
+view the polled value. Configure feeds whose readings may be shared across
+factories. Each feed returns JSON, optionally wrapped in a `value` property.
+
+Run `docker compose up -d` from the repository root. MongoDB listens on localhost
+port 27017, Mosquitto on 1883 (MQTT) and 9001 (MQTT over WebSockets). The
+development broker allows anonymous connections on these loopback ports.
+Graph topics are relative to `factories/<factoryId>/`. For a receiver configured
+with `factory/+/temp`, publish a number to `factories/<factoryId>/factory/pump/temp`.
+A transmitter configured with `factory/output` publishes to
+`factories/<factoryId>/factory/output`. Set `MQTT_BROKER_URLS` to the comma-separated
+approved broker URLs and supply optional `MQTT_USERNAME` and `MQTT_PASSWORD` in the server environment.
+Run `docker compose down` to stop the services. The Mongo volume persists.
+
+For the phone bridge, run the studio and backend, then `ngrok http 5173`.
+Set backend `CLIENT_URL` to the exact HTTPS tunnel origin and restart the backend.
+Allow the tunnel hostname in Vite via `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS`
+when starting Vite. On the phone, sign in at that origin's `/studio/`, open
+`/phone`, enter the deployed bridge's device ID, tap Start streaming and grant
+motion permission. Tap Stop to disconnect.
+
+Send a metric with an account ingestion key to `POST /api/ingest`, or send an
+`ingest` event with the same payload over an authenticated Socket.IO session.
+Use fields `deviceId`, `metric`, `value`, optional `unit`, and optional epoch-ms
+`ts`. A successful response acknowledges storage. See [benchmark](docs/benchmark.md).
