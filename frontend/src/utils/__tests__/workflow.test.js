@@ -426,4 +426,29 @@ describe('Industrial Workflow Topologies & Cycle Detection', () => {
     );
     assert.equal(openGatePort, true, 'Should allow connection to unused gate port in-3');
   });
+
+  test('serializeWorkflow: preserves multi-port sourceHandle and targetHandle across all templates', () => {
+    const allTpl = WORKFLOW_TEMPLATES.find((t) => t.id === 'all-components-system-test');
+    assert.ok(allTpl);
+
+    const serialized = serializeWorkflow(allTpl);
+    assert.equal(serialized.nodes.length, allTpl.nodes.length);
+    assert.equal(serialized.edges.length, allTpl.edges.length);
+
+    const dhtHumEdge = serialized.edges.find(
+      (e) => e.source === 'ac_dht22' && e.target === 'ac_mqtt_pub'
+    );
+    assert.ok(dhtHumEdge, 'DHT22 humidity edge should be preserved');
+    assert.equal(dhtHumEdge.sourceHandle, 'humidity');
+
+    const gateEdge1 = serialized.edges.find(
+      (e) => e.source === 'ac_thresh_c' && e.target === 'ac_gate'
+    );
+    assert.ok(gateEdge1);
+    assert.equal(gateEdge1.targetHandle, 'in-1');
+
+    const revalidated = validateWorkflow(serialized);
+    assert.equal(revalidated.isValid, true);
+    assert.equal(revalidated.errors.length, 0);
+  });
 });

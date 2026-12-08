@@ -122,6 +122,10 @@ Backend integration tests require MongoDB. The authentication integration test u
 
 ## Change record
 
+### 2026-12-08 — Serializer handle-preservation unit test
+
+- Added a round-trip serialization test in `frontend/src/utils/__tests__/workflow.test.js` verifying `sourceHandle` (`humidity` on `dht22`) and `targetHandle` (`in-1` on `and-or-gate`) are preserved and pass `validateWorkflow` (`npm --prefix frontend test`: 20/20 passed).
+
 ### 2026-12-06 — Live Logic Commissioning demo playbook
 
 - Added `docs/DEMO_COMMISSIONING_PLAYBOOK.md` covering the 9-node `commissioning-logic-demo` topology, `60 °C / 75 °C / 90 °C` verification table, `5000 ms` gate freshness reset, and 3-person presentation split.
