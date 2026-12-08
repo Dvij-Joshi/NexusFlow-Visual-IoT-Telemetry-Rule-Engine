@@ -63,3 +63,14 @@ export function normalizeTelemetryRows(rows, selectedDeviceId = null) {
     .sort((a, b) => a.timestamp - b.timestamp)
     .slice(-30);
 }
+
+export function formatAlertTimestamp(alert) {
+  const value = alert.createdAt ?? alert.timestamp;
+  if (value == null || value === '') return 'Unknown time';
+  const timestamp = new Date(value).getTime();
+  return Number.isFinite(timestamp) ? new Date(timestamp).toLocaleString() : 'Unknown time';
+}
+
+export function alertRowKey(alert, index) {
+  return alert.alertId || alert._id || [alert.deviceId || 'device', alert.createdAt || alert.timestamp || index].join(':');
+}

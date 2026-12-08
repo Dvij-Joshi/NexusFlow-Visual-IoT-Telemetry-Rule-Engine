@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { filterDevices, formatLastSeen, normalizeTelemetryRows } from '../dashboardData.js';
+import { filterDevices, formatLastSeen, normalizeTelemetryRows, alertRowKey, formatAlertTimestamp } from '../dashboardData.js';
 
 test('formats missing and invalid device timestamps safely', () => {
   assert.equal(formatLastSeen(null, 1000), 'Never');
@@ -47,4 +47,11 @@ test('filters telemetry rows by selected device and caps chart data at 30 points
   assert.equal(points.length, 30);
   assert.equal(points[0].temperature, 5);
   assert.equal(points.at(-1).temperature, 34);
+});
+
+test('formats incomplete alert timestamps and provides stable fallback row keys', () => {
+  assert.equal(formatAlertTimestamp({ createdAt: 'bad-date' }), 'Unknown time');
+  assert.equal(formatAlertTimestamp({}), 'Unknown time');
+  assert.equal(alertRowKey({ deviceId: 'P-1', timestamp: 't1' }, 0), 'P-1:t1');
+  assert.equal(alertRowKey({ alertId: 'A-7' }, 5), 'A-7');
 });

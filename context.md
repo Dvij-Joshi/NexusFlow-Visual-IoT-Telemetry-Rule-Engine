@@ -122,6 +122,13 @@ Backend integration tests require MongoDB. The authentication integration test u
 
 ## Change record
 
+### 2026-12-08 — Defensive alert history rows
+
+- AlertsFeed now renders invalid or missing event times as “Unknown time”, assigns stable fallback row keys for alerts without server IDs, and avoids sending acknowledgement requests without an alert ID.
+- Added unit coverage for missing timestamps and fallback keys.
+- Verification: dashboard data tests passed.
+
+
 ### 2026-12-08 — Telemetry chart normalization
 
 - LiveTelemetryChart now accepts either `timestamp` or socket `ts` values, normalizes metric/value payloads into chart series, ignores invalid dates and non-numeric samples, sorts chronologically, and keeps the latest 30 points.
