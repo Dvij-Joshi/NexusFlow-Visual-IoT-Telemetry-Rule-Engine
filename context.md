@@ -1,6 +1,6 @@
 # NexusFlow project context
 
-Last updated on 2026-11-29.
+Last updated on 2026-12-10.
 
 ## Required contributor workflow
 
@@ -121,6 +121,15 @@ Backend integration tests require MongoDB. The authentication integration test u
 - Generated graph files may have unrelated local changes. Inspect Git status and preserve them during scoped work.
 
 ## Change record
+
+### 2026-11-30 to 2026-12-10 — Documentation, validation tests, and knowledge graph sync
+
+- Updated `graphify-out/` knowledge graph to 787 nodes and 1,258 edges from `6fc398d9`.
+- Documented `gearbox` and `payload-parser` configuration defaults in `docs/FACTORY_LOGIC.md` and multi-port handle / `StreamCompiler` state deduplication rules in `docs/NODE_CONTRACT.md`.
+- Added JSDoc to `relayService.setState` (`backend/src/services/relayService.js`) and `GraphParser.parse` (`backend/src/compiler/graphParser.js`).
+- Expanded `frontend/src/utils/__tests__/workflow.test.js` with `commissioning-logic-demo` gate port checks, `pressure-gauge` ascending limit validation, and multi-port `sourceHandle`/`targetHandle` serialization tests.
+- Expanded `backend/tests/graph-events.test.js` with `GraphParser` validation tests for duplicate node IDs, missing edge targets, cycles, and `and-or-gate` `in-1`..`in-4` port requirements.
+- Verification: `npm --prefix frontend test` (3 suites, 20/20 passed), `npm --prefix frontend run build` (clean build with existing large-chunk warning), and 4 backend Jest unit suites (`logic-nodes`, `action-nodes`, `input-nodes`, `graph-events`: 39/39 passed). MongoDB-backed integration suites were not run in this environment.
 
 ### 2026-11-29 — Logic-factory & input-infrastructure integration
 
