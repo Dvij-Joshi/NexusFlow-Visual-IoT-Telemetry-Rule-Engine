@@ -281,3 +281,49 @@ Stops the associated RxJS pipeline.
 }
 ```
 **Errors:** 404
+
+---
+
+## Metric Ingestion & Simulation APIs
+
+### POST /api/ingest — Ingest Arbitrary Metric Payload
+
+Supports numeric, boolean, string, and structured JSON payloads routed into the `telemetry` time-series collection and active factory pipelines.
+
+**Request:**
+```json
+{
+  "deviceId": "PARSER_TEST_01",
+  "metric": "raw",
+  "value": "{\"data\":{\"temp\":42.5}}",
+  "unit": "°C"
+}
+```
+
+**Response (200/201):** Acknowledged metric ingestion
+**Errors:** 400 (invalid metric payload), 503 (ingestion buffer full)
+
+### POST /api/sim/:deviceId/anomaly — Inject Temporary Simulator Spike
+
+Injects a temporary magnitude offset into a running `simulated-sensor` node for `durationMs` milliseconds.
+
+**Request:**
+```json
+{
+  "magnitude": 12,
+  "durationMs": 5000
+}
+```
+
+---
+
+## Socket.IO Events (Factory-Scoped)
+
+| Event | Payload Summary | Producer |
+| :--- | :--- | :--- |
+| `telemetry` | `{ deviceId, metric, value, unit, ts }` | `ingestionService` / `metricIngest` |
+| `node-state` | `{ workflowId, graphId, nodeId, value, unit, zone, on, dropped, status, cooldownUntil }` | `streamCompiler` / `inputGraph` |
+| `edge-pulse` | `{ workflowId, graphId, edgeId, ts }` | `streamCompiler` / `inputGraph` |
+| `device-status` | `{ deviceId, metric: "device-status", value: "online" \| "offline" }` | `heartbeat-detector` |
+| `alert` | `{ alertId, deviceId, severity, message, status }` | `alertService` / `notificationService` |
+

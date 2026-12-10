@@ -122,6 +122,10 @@ Backend integration tests require MongoDB. The authentication integration test u
 
 ## Change record
 
+### 2026-12-10 — API contract update for metric ingestion and Socket.IO graph events
+
+- Updated `docs/api-contract.md` with `/api/ingest`, `/api/sim/:deviceId/anomaly`, and factory-scoped Socket.IO event schemas (`node-state`, `edge-pulse`, `device-status`, `alert`).
+
 ### 2026-12-08 — Serializer handle-preservation unit test
 
 - Added a round-trip serialization test in `frontend/src/utils/__tests__/workflow.test.js` verifying `sourceHandle` (`humidity` on `dht22`) and `targetHandle` (`in-1` on `and-or-gate`) are preserved and pass `validateWorkflow` (`npm --prefix frontend test`: 20/20 passed).
